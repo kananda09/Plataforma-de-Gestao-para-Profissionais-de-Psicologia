@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendamentos | Sopro</title>
+    <link rel="stylesheet" href="all.css">
+</head>
+<body>
+
+<div class="layout" id="layout"></div>
+
+<script src="temporariodados.js"></script>
+
+<script>
+if (exigirLogin()) {
+    iniciarLayout(
+        "agendamentos",
+        "Agenda de atendimentos",
+        "Planeje os horários e acompanhe cada atendimento."
+    );
+
+    document.getElementById("conteudo").innerHTML = `
+        <section class="panel">
+            <div class="panel-title">
+                <div>
+                    <span class="eyebrow">ORGANIZAÇÃO DA ROTINA</span>
+                    <h2>Agendar atendimento</h2>
+                </div>
+                <span class="panel-symbol">＋</span>
+            </div>
+
+            <form id="formAgendamento" class="form-grid">
+
+                <label>
+                    Paciente
+                    <select id="paciente" required></select>
+                </label>
+
+                <label>
+                    Profissional
+                    <select id="profissional" required></select>
+                </label>
+
+                <label>
+                    Data
+                    <input id="data" type="date" required>
+                </label>
+
+                <label>
+                    Horário
+                    <input id="horario" type="time" required>
+                </label>
+
+                <label>
+                    Modalidade
+                    <select id="tipo">
+                        <option>Presencial</option>
+                        <option>Online</option>
+                    </select>
+                </label>
+
+                <label>
+                    Status
+                    <select id="status">
+                        <option>Agendado</option>
+                        <option>Confirmado</option>
+                        <option>Realizado</option>
+                        <option>Cancelado</option>
+                    </select>
+                </label>
+
+                <div class="span-2 form-actions">
+                    <button class="btn" type="submit">
+                        Salvar agendamento →
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">
+                <div>
+                    <span class="eyebrow">PROGRAMAÇÃO</span>
+                    <h2>Atendimentos</h2>
+                </div>
+                <span class="count" id="total">0</span>
+            </div>
+
+            <div class="toolbar">
+                <input class="search" id="busca"
+                    placeholder="Buscar paciente ou profissional...">
+
+                <select id="filtroStatus" class="filter">
+                    <option value="">Todos os status</option>
+                    <option>Agendado</option>
+                    <option>Confirmado</option>
+                    <option>Realizado</option>
+                    <option>Cancelado</option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Horário</th>
+                            <th>Paciente</th>
+                            <th>Profissional</th>
+                            <th>Modalidade</th>
+                            <th>Status</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela"></tbody>
+                </table>
+            </div>
+        </section>
+    `;
+
+    preencherSelect("paciente", "pacientes");
+    preencherSelect("profissional", "profissionais");
+
+    function renderizar() {
+        const busca = document.getElementById("busca").value.toLowerCase();
+        const filtro = document.getElementById("filtroStatus").value;
+
+        const agendamentos = listar("agendamentos")
+            .filter(a =>
+                (a.pacienteNome + a.profissionalNome)
+                    .toLowerCase().includes(busca) &&
+                (!filtro || a.status === filtro)
+            )
+            .sort((a, b) =>
+                (a.data + a.horario).localeCompare(b.data + b.horario)
+            );
+
+        document.getElementById("total").textContent = agendamentos.length;
+
+        document.getElementById("tabela").innerHTML =
+            agendamentos.length
+                ? agendamentos.map(a => `
+                    <tr>
+                        <td>${formatarData(a.data)}</td>
+                        <td><b>${escaparHTML(a.horario)}</b></td>
+                        <td>${escaparHTML(a.pacienteNome)}</td>
+                        <td>${escaparHTML(a.profissionalNome)}</td>
+                        <td>${escaparHTML(a.tipo)}</td>
+                        <td>
+                            <span class="status">${escaparHTML(a.status)}</span>
+                        </td>
+                        <td>
+                            <button class="table-action danger-text"
+                                onclick="removerAgendamento(${a.id})">
+                                Excluir
+                            </button>
+                        </td>
+                    </tr>
+                `).join("")
+                : `<tr><td colspan="7" class="empty">
+                    Nenhum atendimento encontrado.
+                </td></tr>`;
+    }
+
+    document.getElementById("formAgendamento").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const pacienteId = Number(document.getElementById("paciente").value);
+        const profissionalId = Number(document.getElementById("profissional").value);
+
+        const paciente = listar("pacientes").find(p => p.id === pacienteId);
+        const profissional = listar("profissionais").find(p => p.id === profissionalId);
+
+        if (!paciente || !profissional) {
+            alert("Cadastre um paciente e um profissional antes de agendar.");
+            return;
+        }
+
+        const data = document.getElementById("data").value;
+        const horario = document.getElementById("horario").value;
+
+        const conflito = listar("agendamentos").some(a =>
+            a.profissionalId === profissionalId &&
+            a.data === data &&
+            a.horario === horario &&
+            a.status !== "Cancelado"
+        );
+
+        if (conflito) {
+            alert("Este profissional já possui um atendimento nesse horário.");
+            return;
+        }
+
+        cadastrar("agendamentos", {
+            pacienteId,
+            pacienteNome: paciente.nome,
+            profissionalId,
+            profissionalNome: profissional.nome,
+            data,
+            horario,
+            tipo: document.getElementById("tipo").value,
+            status: document.getElementById("status").value
+        });
+
+        this.reset();
+        renderizar();
+    });
+
+    window.removerAgendamento = function(id) {
+        if (confirm("Deseja realmente excluir este agendamento?")) {
+            excluir("agendamentos", id);
+            renderizar();
+        }
+    };
+
+    document.getElementById("busca").addEventListener("input", renderizar);
+    document.getElementById("filtroStatus").addEventListener("change", renderizar);
+
+    renderizar();
+}
+</script>
+
+</body>
+</html>

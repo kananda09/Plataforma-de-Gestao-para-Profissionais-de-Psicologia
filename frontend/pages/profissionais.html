@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profissionais | Sopro</title>
+    <link rel="stylesheet" href="all.css">
+</head>
+<body>
+
+<div class="layout" id="layout"></div>
+
+<script src="temporariodados.js"></script>
+
+<script>
+if (exigirPerfil(["Administrador", "Atendente"])) {
+    iniciarLayout(
+        "profissionais",
+        "Profissionais",
+        "Gerencie os profissionais vinculados ao Sopro."
+    );
+
+    document.getElementById("conteudo").innerHTML = `
+        <div class="content-grid">
+
+            <section class="panel">
+                <div class="panel-title">
+                    <div>
+                        <span class="eyebrow">EQUIPE</span>
+                        <h2>Novo profissional</h2>
+                    </div>
+                    <span class="panel-symbol">＋</span>
+                </div>
+
+                <form id="formProfissional" class="form-grid">
+
+                    <label>
+                        Nome completo
+                        <input id="nome" required>
+                    </label>
+
+                    <label>
+                        E-mail
+                        <input id="email" type="email" required>
+                    </label>
+
+                    <label>
+                        CRP
+                        <input id="crp" placeholder="00/00000" required>
+                    </label>
+
+                    <label>
+                        Especialidade
+                        <input id="especialidade" placeholder="Psicologia clínica">
+                    </label>
+
+                    <label class="span-2">
+                        Telefone
+                        <input id="telefone" type="tel">
+                    </label>
+
+                    <div class="span-2 form-actions">
+                        <button class="btn" type="submit">
+                            Cadastrar profissional →
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">
+                    <div>
+                        <span class="eyebrow">CADASTROS</span>
+                        <h2>Equipe profissional</h2>
+                    </div>
+                    <span class="count" id="total">0</span>
+                </div>
+
+                <input class="search" id="busca"
+                    placeholder="Buscar profissional...">
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Profissional</th>
+                                <th>CRP</th>
+                                <th>Especialidade</th>
+                                <th>Contato</th>
+                                <th>Status</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    `;
+
+    function renderizar() {
+        const busca = document.getElementById("busca").value.toLowerCase();
+
+        const profissionais = listar("profissionais").filter(p =>
+            (p.nome + p.email + p.crp + p.especialidade)
+                .toLowerCase().includes(busca)
+        );
+
+        document.getElementById("total").textContent =
+            listar("profissionais").length;
+
+        document.getElementById("tabela").innerHTML =
+            profissionais.length
+                ? profissionais.map(p => `
+                    <tr>
+                        <td>
+                            <b>${escaparHTML(p.nome)}</b>
+                            <small class="subcell">
+                                ${escaparHTML(p.email)}
+                            </small>
+                        </td>
+                        <td>${escaparHTML(p.crp)}</td>
+                        <td>${escaparHTML(p.especialidade || "—")}</td>
+                        <td>${escaparHTML(p.telefone || "—")}</td>
+                        <td>
+                            <span class="status ${p.status === "Inativo" ? "off" : ""}">
+                                ${p.status || "Ativo"}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="table-action"
+                                onclick="alternarProfissional(${p.id})">
+                                ${p.status === "Inativo" ? "Ativar" : "Inativar"}
+                            </button>
+                        </td>
+                    </tr>
+                `).join("")
+                : `<tr><td colspan="6" class="empty">
+                    Nenhum profissional cadastrado.
+                </td></tr>`;
+    }
+
+    document.getElementById("formProfissional").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        cadastrar("profissionais", {
+            nome: document.getElementById("nome").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            crp: document.getElementById("crp").value.trim(),
+            especialidade: document.getElementById("especialidade").value.trim(),
+            telefone: document.getElementById("telefone").value.trim(),
+            status: "Ativo"
+        });
+
+        this.reset();
+        renderizar();
+    });
+
+    window.alternarProfissional = function(id) {
+        const profissional = listar("profissionais").find(p => p.id === id);
+
+        atualizar("profissionais", id, {
+            status: profissional.status === "Inativo" ? "Ativo" : "Inativo"
+        });
+
+        renderizar();
+    };
+
+    document.getElementById("busca").addEventListener("input", renderizar);
+
+    renderizar();
+}
+</script>
+
+</body>
+</html>

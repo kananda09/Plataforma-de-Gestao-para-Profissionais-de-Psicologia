@@ -1,0 +1,584 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Sopro</title>
+
+    <style>
+        /*coloquei os ngc de estilo aq pq tava dando ruim*/
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --fundo: #f6f3ef;
+            --branco: #ffffff;
+            --preto: #211e20;
+            --texto: #514b4d;
+            --cinza: #898184;
+            --rosa: #b77d91;
+            --rosa-claro: #f0e3e7;
+            --roxo: #57434f;
+            --borda: #e9e1e2;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--fundo);
+            color: var(--preto);
+        }
+
+        .pagina-login {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+        }
+
+        /*marca e etc */
+
+        .painel-apresentacao {
+            position: relative;
+            min-height: 100vh;
+            padding: 55px 8%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 85% 15%, #9b7785 0%, transparent 30%),
+                linear-gradient(145deg, #292328, #493943 65%, #66505a);
+            color: white;
+        }
+
+        .marca {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -2px;
+            color: white;
+            text-decoration: none;
+        }
+
+        .marca span {
+            color: #d5a9b8;
+        }
+
+        .conteudo-apresentacao {
+            position: relative;
+            z-index: 2;
+            max-width: 570px;
+            margin: 70px 0;
+        }
+
+        .etiqueta {
+            display: inline-block;
+            margin-bottom: 25px;
+            padding: 9px 15px;
+            border: 1px solid #ffffff35;
+            border-radius: 30px;
+            color: #ead6de;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .conteudo-apresentacao h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(38px, 5vw, 64px);
+            font-weight: 500;
+            line-height: 1.15;
+            margin-bottom: 25px;
+        }
+
+        .conteudo-apresentacao h1 span {
+            color: #d5a9b8;
+        }
+
+        .conteudo-apresentacao p {
+            max-width: 460px;
+            color: #ded5d9;
+            font-size: 16px;
+            line-height: 1.9;
+        }
+
+        .decoracao {
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            right: -150px;
+            bottom: -170px;
+            border: 1px solid #ffffff20;
+            border-radius: 50%;
+        }
+
+        .decoracao::before,
+        .decoracao::after {
+            content: "";
+            position: absolute;
+            border: 1px solid #ffffff18;
+            border-radius: 50%;
+        }
+
+        .decoracao::before {
+            inset: 35px;
+        }
+
+        .decoracao::after {
+            inset: 75px;
+        }
+
+        .rodape-apresentacao {
+            position: relative;
+            z-index: 2;
+            color: #c9bdc2;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        /* LADO DIREITO */
+
+        .painel-formulario {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 50px 8%;
+            background: var(--fundo);
+        }
+
+        .conteudo-formulario {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .marca-mobile {
+            display: none;
+            color: var(--preto);
+            text-decoration: none;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 45px;
+        }
+
+        .marca-mobile span {
+            color: var(--rosa);
+        }
+
+        .indicador {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 18px;
+            color: var(--rosa);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .indicador::before {
+            content: "";
+            width: 25px;
+            height: 1px;
+            background: var(--rosa);
+        }
+
+        .conteudo-formulario h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 39px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+
+        .descricao {
+            color: var(--cinza);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .espacamento {
+            height: 43px;
+        }
+
+        .campo {
+            margin-bottom: 22px;
+        }
+
+        .campo label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--texto);
+        }
+
+        .campo input {
+            width: 100%;
+            height: 53px;
+            padding: 0 16px;
+            border: 1px solid var(--borda);
+            border-radius: 10px;
+            outline: none;
+            background: white;
+            color: var(--preto);
+            font-family: inherit;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .campo input:focus {
+            border-color: var(--rosa);
+            box-shadow: 0 0 0 3px #b77d911c;
+        }
+
+        .campo input::placeholder {
+            color: #b4abad;
+        }
+
+        .botao-entrar {
+            width: 100%;
+            height: 54px;
+            margin-top: 9px;
+            border: none;
+            border-radius: 10px;
+            background: var(--preto);
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .botao-entrar:hover {
+            background: var(--roxo);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px #211e2020;
+        }
+
+        .mensagem-erro {
+            display: none;
+            margin-top: 15px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #f9e8e9;
+            color: #a33d4c;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .demonstracao {
+            margin-top: 35px;
+            padding: 20px;
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            background: #ffffffa8;
+        }
+
+        .demonstracao h3 {
+            margin-bottom: 12px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: var(--roxo);
+        }
+
+        .demonstracao p {
+            margin: 7px 0;
+            color: var(--texto);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .demonstracao strong {
+            color: var(--preto);
+        }
+
+        .aviso {
+            margin-top: 25px;
+            color: #a29a9c;
+            font-size: 11px;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        @media (max-width: 850px) {
+            .pagina-login {
+                grid-template-columns: 1fr;
+            }
+
+            .painel-apresentacao {
+                display: none;
+            }
+
+            .painel-formulario {
+                min-height: 100vh;
+                padding: 35px 7%;
+            }
+
+            .conteudo-formulario {
+                max-width: 450px;
+            }
+
+            .marca-mobile {
+                display: block;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .conteudo-formulario h2 {
+                font-size: 33px;
+            }
+
+            .espacamento {
+                height: 30px;
+            }
+
+            .demonstracao {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="pagina-login">
+
+        <section class="painel-apresentacao">
+
+            <a href="login.html" class="marca">
+                sopro<span>.</span>
+            </a>
+
+            <div class="conteudo-apresentacao">
+
+                <span class="etiqueta">
+                    ORGANIZAÇÃO, CUIDADO E ACOLHIMENTO
+                </span>
+
+                <h1>
+                    Mais espaço para o que realmente <span>importa.</span>
+                </h1>
+
+                <p>
+                    Uma rotina profissional mais organizada começa
+                    com uma gestão simples e cuidadosa.
+                    O Sopro conecta pessoas, informações e processos
+                    em um só lugar.
+                </p>
+
+            </div>
+
+            <div class="rodape-apresentacao">
+                SOPRO · GESTÃO EM PSICOLOGIA
+            </div>
+
+            <div class="decoracao"></div>
+
+        </section>
+
+        <section class="painel-formulario">
+
+            <div class="conteudo-formulario">
+
+                <a href="login.html" class="marca-mobile">
+                    sopro<span>.</span>
+                </a>
+
+                <div class="indicador">
+                    BEM-VINDA(O) DE VOLTA
+                </div>
+
+                <h2>Acesse sua conta</h2>
+
+                <p class="descricao">
+                    Entre com seus dados para continuar.
+                </p>
+
+                <div class="espacamento"></div>
+
+                <form id="formLogin">
+
+                    <div class="campo">
+                        <label for="email">E-mail</label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            placeholder="seuemail@email.com"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label for="senha">Senha</label>
+
+                        <input
+                            type="password"
+                            id="senha"
+                            placeholder="Digite sua senha"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="botao-entrar">
+                        Entrar no Sopro →
+                    </button>
+
+                    <div id="mensagemErro" class="mensagem-erro"></div>
+
+                </form>
+
+                <div class="demonstracao">
+
+                    <h3>!!!!!!! ACESSOS PARA TESTES !!!!!!!!</h3>
+
+                    <p>
+                        <strong>Administrador:</strong>
+                        admin@sopro.com
+                    </p>
+
+                    <p>
+                        <strong>Psicólogo:</strong>
+                        psi@sopro.com
+                    </p>
+
+                    <p>
+                        <strong>Atendente:</strong>
+                        atendente@sopro.com
+                    </p>
+
+                    <p>
+                        <strong>Senha para todos:</strong>
+                        123456
+                    </p>
+
+                </div>
+
+                <p class="aviso">
+                    Protótipo acadêmico. Os dados ficam armazenados
+                    neste navegador.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="temporariodados.js"></script>
+
+    <script>
+        const formLogin = document.getElementById("formLogin");
+        const mensagemErro = document.getElementById("mensagemErro");
+
+        formLogin.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const email = document.getElementById("email")
+                .value.trim().toLowerCase();
+
+            const senha = document.getElementById("senha").value;
+
+            mensagemErro.style.display = "none";
+            mensagemErro.textContent = "";
+
+            // contas p teste
+            const usuariosDemo = [
+                {
+                    email: "admin@sopro.com",
+                    senha: "123456",
+                    perfil: "Administrador",
+                    nome: "Administrador"
+                },
+                {
+                    email: "psi@sopro.com",
+                    senha: "123456",
+                    perfil: "Psicólogo",
+                    nome: "Psicólogo"
+                },
+                {
+                    email: "atendente@sopro.com",
+                    senha: "123456",
+                    perfil: "Atendente",
+                    nome: "Atendente"
+                }
+            ];
+
+            // procura primeiro nas contas salvas
+            let usuario = usuariosDemo.find(function(item) {
+                return item.email === email && item.senha === senha;
+            });
+
+            // verifica os usuários cadastrados se nao encontrar
+            if (!usuario) {
+                const chavesPossiveis = [
+                    "sopro_usuarios",
+                    "sopro_usuarios_cadastrados",
+                    "sopro_usuarios_db"
+                ];
+
+                for (const chave of chavesPossiveis) {
+                    try {
+                        const cadastrados = JSON.parse(
+                            localStorage.getItem(chave) || "[]"
+                        );
+
+                        if (Array.isArray(cadastrados)) {
+                            const encontrado = cadastrados.find(function(item) {
+                                return (
+                                    item.email &&
+                                    item.email.toLowerCase() === email &&
+                                    (item.senha === senha ||
+                                     item.password === senha) &&
+                                    item.ativo !== false &&
+                                    item.status !== "Bloqueado"
+                                );
+                            });
+
+                            if (encontrado) {
+                                usuario = encontrado;
+                                break;
+                            }
+                        }
+                    } catch (erro) {
+                        console.error("Erro ao verificar usuários:", erro);
+                    }
+                }
+            }
+
+            if (!usuario) {
+                mensagemErro.textContent =
+                    "E-mail ou senha incorretos. Confira seus dados e tente novamente.";
+
+                mensagemErro.style.display = "block";
+                return;
+            }
+
+            // salva a sessao
+            const sessao = {
+                id: usuario.id || null,
+                nome: usuario.nome || usuario.email,
+                email: usuario.email,
+                perfil: usuario.perfil
+            };
+
+            localStorage.setItem(
+                "sopro_usuario_logado",
+                JSON.stringify(sessao)
+            );
+
+            window.location.href = "inicio.html";
+        });
+    </script>
+
+</body>
+</html>
