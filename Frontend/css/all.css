@@ -52,19 +52,28 @@ button {
 
 .layout {
     display: flex;
+    height: 100vh;
     min-height: 100vh;
     width: 100%;
+    overflow: hidden;
 }
 
 .sidebar {
     width: 250px;
     min-width: 250px;
-    min-height: 100vh;
-    padding: 30px 18px 20px;
+    height: 100vh;
+    box-sizing: border-box;
+    padding: 20px 18px 15px;
     display: flex;
     flex-direction: column;
     background: var(--roxo-escuro);
     color: var(--branco);
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    overflow: hidden;
 }
 
 .logo {
@@ -94,6 +103,9 @@ button {
     display: flex;
     flex-direction: column;
     gap: 7px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .menu a {
@@ -126,8 +138,10 @@ button {
 
 .sidebar-bottom {
     margin-top: auto;
-    padding-top: 20px;
+    padding-top: 12px;
+    padding-bottom: 5px;
     border-top: 1px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
 }
 
 .user-mini {
@@ -190,7 +204,10 @@ button {
 .main {
     flex: 1;
     min-width: 0;
+    height: 100vh;
+    margin-left: 250px;
     padding: 34px 42px 50px;
+    overflow-y: auto;
 }
 
 .page-header {
@@ -730,14 +747,21 @@ td b {
 
 @media (max-width: 700px) {
     .layout {
+        display: flex;
         flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
     }
 
     .sidebar {
+        position: relative;
         width: 100%;
         min-width: 0;
+        height: auto;
         min-height: auto;
         padding: 18px;
+        overflow: visible;
     }
 
     .logo {
