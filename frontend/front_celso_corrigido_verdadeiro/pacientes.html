@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pacientes | AuraPsi</title>
+    <link rel="stylesheet" href="all.css">
+</head>
+<body>
+
+<div class="layout" id="layout"></div>
+
+<script src="dados.js"></script>
+<script src="menu.js"></script>
+
+<script>
+if (exigirLogin()) {
+    iniciarLayout(
+        "pacientes",
+        "Pacientes",
+        "Cadastre, consulte e mantenha os registros organizados."
+    );
+
+    document.getElementById("conteudo").innerHTML = `
+        <div class="content-grid">
+
+            <section class="panel">
+                <div class="panel-title">
+                    <div>
+                        <span class="eyebrow">CADASTRO</span>
+                        <h2>Novo paciente</h2>
+                    </div>
+                    <span class="panel-symbol">＋</span>
+                </div>
+
+                <form id="formPaciente" class="form-grid">
+
+                    <label>
+                        Nome completo
+                        <input id="nome" required maxlength="100">
+                    </label>
+
+                    <label>
+                        E-mail
+                        <input id="email" type="email" required>
+                    </label>
+
+                    <label>
+                        Telefone
+                        <input id="telefone" type="tel" required>
+                    </label>
+
+                    <label>
+                        Data de nascimento
+                        <input id="nascimento" type="date">
+                    </label>
+
+                    <label class="span-2">
+                        Psicólogo responsável
+                        <select id="psicologo">
+                            <option value="">Não vinculado</option>
+                        </select>
+                    </label>
+
+                    <div class="span-2 form-actions">
+                        <button class="btn" type="submit">
+                            Salvar paciente →
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">
+                    <div>
+                        <span class="eyebrow">BASE DE CADASTROS</span>
+                        <h2>Pacientes cadastrados</h2>
+                    </div>
+                    <span class="count" id="totalPacientes">0</span>
+                </div>
+
+                <input
+                    class="search"
+                    id="busca"
+                    placeholder="Buscar por nome ou e-mail..."
+                >
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Paciente</th>
+                                <th>Contato</th>
+                                <th>Nascimento</th>
+                                <th>Responsável</th>
+                                <th>Situação</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    `;
+
+    preencherSelect("psicologo", "profissionais");
+
+    function renderizarPacientes() {
+        const busca = document.getElementById("busca").value.toLowerCase();
+
+        const pacientes = listar("pacientes").filter(p =>
+            (p.nome + p.email).toLowerCase().includes(busca)
+        );
+
+        document.getElementById("totalPacientes").textContent =
+            listar("pacientes").length;
+
+        document.getElementById("tabela").innerHTML =
+            pacientes.length
+                ? pacientes.map(p => `
+                    <tr>
+                        <td><b>${escaparHTML(p.nome)}</b></td>
+                        <td>
+                            ${escaparHTML(p.email)}
+                            <small class="subcell">
+                                ${escaparHTML(p.telefone)}
+                            </small>
+                        </td>
+                        <td>${formatarData(p.nascimento)}</td>
+                        <td>${escaparHTML(p.psicologoNome || "—")}</td>
+                        <td>
+                            <span class="status ${p.status === "Inativo" ? "off" : ""}">
+                                ${p.status || "Ativo"}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="table-action"
+                                onclick="alternarPaciente(${p.id})">
+                                ${p.status === "Inativo" ? "Ativar" : "Inativar"}
+                            </button>
+                        </td>
+                    </tr>
+                `).join("")
+                : `<tr><td colspan="6" class="empty">
+                    Nenhum paciente encontrado.
+                </td></tr>`;
+    }
+
+    document.getElementById("formPaciente").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const profissionalId = Number(
+            document.getElementById("psicologo").value
+        );
+
+        const profissional = listar("profissionais").find(
+            p => p.id === profissionalId
+        );
+
+        cadastrar("pacientes", {
+            nome: document.getElementById("nome").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            telefone: document.getElementById("telefone").value.trim(),
+            nascimento: document.getElementById("nascimento").value,
+            psicologoId: profissionalId || null,
+            psicologoNome: profissional?.nome || "",
+            status: "Ativo"
+        });
+
+        this.reset();
+        renderizarPacientes();
+    });
+
+    window.alternarPaciente = function(id) {
+        const paciente = listar("pacientes").find(p => p.id === id);
+
+        atualizar("pacientes", id, {
+            status: paciente.status === "Inativo" ? "Ativo" : "Inativo"
+        });
+
+        renderizarPacientes();
+    };
+
+    document.getElementById("busca").addEventListener(
+        "input",
+        renderizarPacientes
+    );
+
+    renderizarPacientes();
+}
+</script>
+
+</body>
+</html>

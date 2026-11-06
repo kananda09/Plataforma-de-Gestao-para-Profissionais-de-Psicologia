@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditoria | AuraPsi</title>
+    <link rel="stylesheet" href="all.css">
+</head>
+<body>
+
+<div class="layout" id="layout"></div>
+
+<script src="dados.js"></script>
+<script src="menu.js"></script>
+
+<script>
+if (exigirPerfil(["Administrador"])) {
+
+    iniciarLayout(
+        "auditoria",
+        "Auditoria do sistema",
+        "Acompanhe as atividades realizadas pelos usuários."
+    );
+
+    const conteudo = document.getElementById("conteudo");
+
+    function formatarDataHora(valor) {
+        if (!valor) return "—";
+
+        const data = new Date(valor);
+
+        if (isNaN(data.getTime())) return "—";
+
+        return data.toLocaleString("pt-BR");
+    }
+
+    function carregarAuditoria() {
+        const registros = ler(CHAVES.log, []);
+
+        conteudo.innerHTML = `
+            <section class="panel">
+                <div class="panel-title">
+                    <div>
+                        <span class="eyebrow">REGISTROS</span>
+                        <h2>Histórico de atividades</h2>
+                    </div>
+
+                    <span class="count">
+                        ${registros.length} registros
+                    </span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data e horário</th>
+                                <th>Usuário</th>
+                                <th>Ação</th>
+                                <th>Detalhes</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${
+                                registros.length
+                                ? registros.map(registro => `
+                                    <tr>
+                                        <td>
+                                            ${escaparHTML(formatarDataHora(registro.data))}
+                                        </td>
+
+                                        <td>
+                                            ${escaparHTML(registro.usuario || "Sistema")}
+                                        </td>
+
+                                        <td>
+                                            ${escaparHTML(registro.acao || "—")}
+                                        </td>
+
+                                        <td>
+                                            ${escaparHTML(registro.detalhe || "—")}
+                                        </td>
+                                    </tr>
+                                `).join("")
+                                : `
+                                    <tr>
+                                        <td colspan="4">
+                                            Nenhuma atividade registrada.
+                                        </td>
+                                    </tr>
+                                `
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        `;
+    }
+
+    carregarAuditoria();
+}
+</script>
+
+</body>
+</html>
