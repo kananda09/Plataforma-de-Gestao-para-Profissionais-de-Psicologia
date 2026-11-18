@@ -73,7 +73,7 @@ button {
     top: 0;
     left: 0;
     z-index: 1000;
-    overflow: hidden;
+   overflow: hidden;
 }
 
 .logo {
@@ -92,7 +92,7 @@ button {
 }
 
 .side-caption {
-    margin: 0 0 34px 11px;
+    margin: 0 0 18px 11px;
     color: #bbaebe;
     font-size: 9px;
     font-weight: 700;
@@ -102,17 +102,17 @@ button {
 .menu {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow-y: hidden;
 }
 
 .menu a {
     display: flex;
     align-items: center;
     gap: 13px;
-    padding: 13px 14px;
+    padding: 10px 14px;
     border-radius: 10px;
     color: #d8cedb;
     font-size: 13px;
