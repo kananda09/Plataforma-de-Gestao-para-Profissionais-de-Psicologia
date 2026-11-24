@@ -79,9 +79,9 @@ CREATE TABLE ENDERECOS (
     (USUARIO_ID IS NULL AND CLIENTE_ID IS NOT NULL)
   ),
   CONSTRAINT FK_ENDERECO_USUARIO FOREIGN KEY (USUARIO_ID) REFERENCES USUARIOS (id)
-    ON UPDATE CASCADE ON DELETE RESTRICT,
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
   CONSTRAINT FK_ENDERECO_CLIENTE FOREIGN KEY (CLIENTE_ID) REFERENCES CLIENTES (id)
-    ON UPDATE CASCADE ON DELETE RESTRICT
+    ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE PLANOS_SAUDE (
@@ -162,6 +162,7 @@ CREATE TABLE ATENDIMENTOS (
   INICIO_EM DATETIME NOT NULL,
   FIM_EM DATETIME NOT NULL,
   MODALIDADE ENUM('PARTICULAR', 'CONVENIO') NOT NULL DEFAULT 'PARTICULAR',
+  FORMATO_ATENDIMENTO ENUM('PRESENCIAL', 'ONLINE') NOT NULL DEFAULT 'PRESENCIAL',
   CONFIRMADO_EM DATETIME NULL,
   CONFIRMADO_POR_USUARIO_ID BIGINT UNSIGNED NULL,
   SITUACAO ENUM('AGENDADO', 'CONFIRMADO', 'REALIZADO', 'CANCELADO', 'NAO_COMPARECEU') NOT NULL DEFAULT 'AGENDADO',
@@ -186,9 +187,9 @@ CREATE TABLE ATENDIMENTOS (
   CONSTRAINT FK_ATENDIMENTOS_CRIADOR FOREIGN KEY (CRIADO_POR_USUARIO_ID) REFERENCES USUARIOS (ID)
     ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT FK_ATENDIMENTOS_CONFIRMADO_POR FOREIGN KEY (CONFIRMADO_POR_USUARIO_ID) REFERENCES USUARIOS (ID)
-    ON UPDATE CASCADE ON DELETE RESTRICT,
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
   CONSTRAINT FK_ATENDIMENTOS_CLIENTE_PLANO FOREIGN KEY (CLIENTE_PLANO_ID) REFERENCES CLIENTE_PLANOS (ID)
-    ON UPDATE CASCADE ON DELETE RESTRICT
+    ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE PRONTUARIOS (
@@ -361,17 +362,20 @@ SET @prontuario_carol = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_
 SET @prontuario_maria = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_maria);
 
 INSERT INTO EVOLUCOES_PRONTUARIO (prontuario_id, autor_usuario_id, registrado_em, categoria, conteudo) VALUES
-  (@prontuario_rayane, @usuario_erica, '2026-09-01 09:00:00', 'outro', 'Registros de atendimento.'),
-  (@prontuario_ana, @usuario_erica, '2026-09-01 09:00:00', 'outro', 'Registros de atendimento.'),
-  (@prontuario_carol, @usuario_larissa, '2026-09-01 09:00:00', 'outro', 'Registros de atendimento.'),
-  (@prontuario_maria, @usuario_larissa, '2026-09-01 09:00:00', 'outro', 'Registros de atendimento.');
+  (@prontuario_rayane, @usuario_erica, '2026-09-01 09:00:00', 'outro', 'Registro ficticio de demonstracao; nao corresponde a atendimento real.'),
+  (@prontuario_ana, @usuario_erica, '2026-09-01 09:00:00', 'outro', 'Registro ficticio de demonstracao; nao corresponde a atendimento real.'),
+  (@prontuario_carol, @usuario_larissa, '2026-09-01 09:00:00', 'outro', 'Registro ficticio de demonstracao; nao corresponde a atendimento real.'),
+  (@prontuario_maria, @usuario_larissa, '2026-09-01 09:00:00', 'outro', 'Registro ficticio de demonstracao; nao corresponde a atendimento real.');
 
--- Um atendimento por cliente; dois ja foram confirmados por Adriano.
-INSERT INTO ATENDIMENTOS (vinculo_id, criado_por_usuario_id, cliente_plano_id, inicio_em, fim_em, modalidade, situacao, confirmado_em, confirmado_por_usuario_id) VALUES
-  (@vinculo_rayane, @usuario_thiago, @plano_rayane, '2026-11-02 09:00:00', '2026-11-02 09:50:00', 'convenio', 'confirmado', '2026-10-16 16:00:00', @usuario_adriano),
-  (@vinculo_ana, @usuario_thiago, @plano_ana, '2026-11-02 10:00:00', '2026-11-02 10:50:00', 'convenio', 'agendado', NULL, NULL),
-  (@vinculo_carol, @usuario_thiago, @plano_carol, '2026-11-02 09:00:00', '2026-11-02 09:50:00', 'convenio', 'confirmado', '2026-10-16 16:30:00', @usuario_adriano),
-  (@vinculo_maria, @usuario_thiago, NULL, '2026-11-02 10:00:00', '2026-11-02 10:50:00', 'particular', 'agendado', NULL, NULL);
+-- Um atendimento por cliente; exemplos presenciais e online; dois confirmados.
+INSERT INTO ATENDIMENTOS
+  (vinculo_id, criado_por_usuario_id, cliente_plano_id, inicio_em, fim_em,
+   modalidade, formato_atendimento, situacao, confirmado_em, confirmado_por_usuario_id)
+VALUES
+  (@vinculo_rayane, @usuario_thiago, @plano_rayane, '2026-11-02 09:00:00', '2026-11-02 09:50:00', 'convenio', 'ONLINE', 'confirmado', '2026-10-16 16:00:00', @usuario_adriano),
+  (@vinculo_ana, @usuario_thiago, @plano_ana, '2026-11-02 10:00:00', '2026-11-02 10:50:00', 'convenio', 'PRESENCIAL', 'agendado', NULL, NULL),
+  (@vinculo_carol, @usuario_thiago, @plano_carol, '2026-11-02 09:00:00', '2026-11-02 09:50:00', 'convenio', 'ONLINE', 'confirmado', '2026-10-16 16:30:00', @usuario_adriano),
+  (@vinculo_maria, @usuario_thiago, NULL, '2026-11-02 10:00:00', '2026-11-02 10:50:00', 'particular', 'PRESENCIAL', 'agendado', NULL, NULL);
 
 INSERT INTO REGISTROS_ACOES (usuario_id, acao, tipo_registro, registro_id, detalhes) VALUES
   (@usuario_adriano, 'CONFIRMOU_ATENDIMENTO', 'atendimentos', NULL,
