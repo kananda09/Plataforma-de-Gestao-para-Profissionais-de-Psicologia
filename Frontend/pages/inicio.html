@@ -15,7 +15,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirLogin()) {
+(async () => {
+    if (!await exigirLogin()) return;
     const usuario = usuarioAtual();
 
     iniciarLayout(
@@ -109,7 +110,7 @@ if (exigirLogin()) {
             </div>
         </section>
     `;
-}
+})();
 </script>
 
 </body>

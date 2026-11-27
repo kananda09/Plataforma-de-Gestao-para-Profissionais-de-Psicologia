@@ -14,7 +14,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirPerfil(["Administrador", "Psicólogo"])) {
+(async () => {
+    if (!await exigirPerfil(["Administrador", "Psicólogo"])) return;
 
     iniciarLayout(
         "dash",
@@ -24,59 +25,37 @@ if (exigirPerfil(["Administrador", "Psicólogo"])) {
 
     const conteudo = document.getElementById("conteudo");
 
-    function renderizarDashboard() {
-        const pacientes = listar("pacientes");
-        const profissionais = listar("profissionais");
-        const agendamentos = listar("agendamentos");
-
-        const hoje = new Date().toISOString().slice(0, 10);
-
-        const atendimentosHoje = agendamentos.filter(a =>
-            a.data === hoje && a.status !== "Cancelado"
-        );
-
-        const confirmados = agendamentos.filter(a =>
-            a.status === "Confirmado"
-        );
-
-        const proximos = agendamentos
-            .filter(a => a.data >= hoje && a.status !== "Cancelado")
-            .sort((a, b) =>
-                (a.data + a.horario).localeCompare(b.data + b.horario)
-            )
-            .slice(0, 6);
-
+    await acao(async () => {
+        const { clientes, profissionais, atendimentos_hoje, confirmados, proximos } = await api("/dashboard");
         conteudo.innerHTML = `
-            
+
 <div class="stats-grid" style="margin-bottom: 38px;">
 
     <article class="stat-card">
         <span>Pacientes cadastrados</span>
-        <strong>${pacientes.length}</strong>
+        <strong>${clientes}</strong>
         <small>Pessoas acompanhadas pela plataforma</small>
     </article>
 
     <article class="stat-card">
         <span>Profissionais</span>
-        <strong>${profissionais.length}</strong>
+        <strong>${profissionais}</strong>
         <small>Especialistas que integram a equipe</small>
     </article>
 
     <article class="stat-card">
         <span>Atendimentos hoje</span>
-        <strong>${atendimentosHoje.length}</strong>
+        <strong>${atendimentos_hoje}</strong>
         <small>Sessões previstas para hoje</small>
     </article>
 
     <article class="stat-card">
         <span>Confirmados</span>
-        <strong>${confirmados.length}</strong>
+        <strong>${confirmados}</strong>
         <small>Atendimentos com presença confirmada</small>
     </article>
 
 </div>
-
-            </div>
 
             <section class="panel">
                 <div class="panel-title">
@@ -107,13 +86,13 @@ if (exigirPerfil(["Administrador", "Psicólogo"])) {
                                 proximos.length
                                 ? proximos.map(a => `
                                     <tr>
-                                        <td>${formatarData(a.data)}</td>
-                                        <td>${escaparHTML(a.horario)}</td>
-                                        <td>${escaparHTML(a.pacienteNome)}</td>
-                                        <td>${escaparHTML(a.profissionalNome)}</td>
+                                        <td>${formatarData(a.inicio_em)}</td>
+                                        <td>${escaparHTML(a.inicio_em.slice(11, 16))}</td>
+                                        <td>${escaparHTML(a.cliente)}</td>
+                                        <td>${escaparHTML(a.psicologo)}</td>
                                         <td>
                                             <span class="status">
-                                                ${escaparHTML(a.status)}
+                                                ${escaparHTML(rotulo(a.situacao))}
                                             </span>
                                         </td>
                                     </tr>
@@ -129,10 +108,8 @@ if (exigirPerfil(["Administrador", "Psicólogo"])) {
                 </div>
             </section>
         `;
-    }
-
-    renderizarDashboard();
-}
+    })();
+})();
 </script>
 
 </body>

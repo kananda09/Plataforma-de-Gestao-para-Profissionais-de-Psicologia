@@ -1,226 +1,142 @@
+let sessaoAtual = null;
 
-// ==========================================
-// AURAPSI - GERENCIAMENTO DE DADOS
-// Armazenamento temporário com localStorage
-// ==========================================
-
-const CHAVES = {
-    usuarios: "aurapsi_usuarios",
-    pacientes: "aurapsi_pacientes",
-    profissionais: "aurapsi_profissionais",
-    agendamentos: "aurapsi_agendamentos",
-    log: "aurapsi_auditoria",
-    sessao: "aurapsi_usuario_logado"
-};
-
-// ==========================================
-// LEITURA E GRAVAÇÃO
-// ==========================================
-
-function ler(chave, padrao = []) {
-    try {
-        return JSON.parse(localStorage.getItem(chave)) ?? padrao;
-    } catch {
-        return padrao;
+class ErroAPI extends Error {
+    constructor(status, mensagem) {
+        super(mensagem);
+        this.status = status;
     }
 }
 
-function gravar(chave, valor) {
-    localStorage.setItem(chave, JSON.stringify(valor));
-}
-
-// ==========================================
-// AUDITORIA
-// ==========================================
-
-function registrarAcao(acao, detalhe = "") {
-    const logs = ler(CHAVES.log);
-
-    logs.unshift({
-        id: Date.now(),
-        data: new Date().toISOString(),
-        usuario: usuarioAtual()?.email || "Sistema",
-        acao,
-        detalhe
+async function api(caminho, { metodo = "GET", dados, redirecionar = true } = {}) {
+    const headers = {};
+    if (dados !== undefined) headers["Content-Type"] = "application/json";
+    if (metodo !== "GET" && sessaoAtual) headers["X-CSRF-Token"] = sessaoAtual.csrf;
+    const resposta = await fetch("/api" + caminho, {
+        method: metodo, headers, credentials: "same-origin",
+        body: dados === undefined ? undefined : JSON.stringify(dados)
     });
-
-    gravar(CHAVES.log, logs);
-}
-
-// ==========================================
-// INICIALIZAÇÃO DOS DADOS
-// ==========================================
-
-function iniciarDados() {
-
-    if (!localStorage.getItem(CHAVES.usuarios)) {
-        gravar(CHAVES.usuarios, [
-            {
-                id: 1,
-                nome: "Administrador AuraPsi",
-                email: "admin@aurapsi.com",
-                senha: "123456",
-                perfil: "Administrador",
-                status: "Ativo"
-            },
-            {
-                id: 2,
-                nome: "Psicóloga Demonstração",
-                email: "psi@aurapsi.com",
-                senha: "123456",
-                perfil: "Psicólogo",
-                status: "Ativo"
-            },
-            {
-                id: 3,
-                nome: "Atendente Demonstração",
-                email: "atendente@aurpsi.com",
-                senha: "123456",
-                perfil: "Atendente",
-                status: "Ativo"
-            }
-        ]);
-    }
-
-    [
-        CHAVES.pacientes,
-        CHAVES.profissionais,
-        CHAVES.agendamentos,
-        CHAVES.log
-    ].forEach(chave => {
-        if (!localStorage.getItem(chave)) {
-            gravar(chave, []);
+    if (resposta.status === 204) return null;
+    const corpo = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) {
+        if (resposta.status === 401 && redirecionar) {
+            sessaoAtual = null;
+            location.replace("login.html");
         }
-    });
+        throw new ErroAPI(resposta.status, corpo.erro?.mensagem || "Não foi possível concluir a operação.");
+    }
+    return corpo;
 }
 
-// ==========================================
-// LISTAGEM
-// ==========================================
+const campo = id => document.getElementById(id);
+const valor = id => campo(id).value.trim();
+const opcional = id => valor(id) || null;
+const rotulo = valor => ({
+    ATIVO: "Ativo", INATIVO: "Inativo", BLOQUEADO: "Bloqueado", AGENDADO: "Agendado",
+    CONFIRMADO: "Confirmado", CANCELADO: "Cancelado", REALIZADO: "Realizado",
+    NAO_COMPARECEU: "Não compareceu", PARTICULAR: "Particular", CONVENIO: "Convênio",
+    PRESENCIAL: "Presencial", ONLINE: "Online"
+})[valor] || valor;
 
-function listar(tipo) {
-    const mapa = {
-        usuarios: CHAVES.usuarios,
-        pacientes: CHAVES.pacientes,
-        profissionais: CHAVES.profissionais,
-        agendamentos: CHAVES.agendamentos
-    };
-
-    return ler(mapa[tipo] || tipo);
+function formatarData(data) {
+    return data ? data.slice(0, 10).split("-").reverse().join("/") : "—";
 }
 
-// ==========================================
-// SALVAMENTO DE LISTAS
-// ==========================================
-
-function salvarLista(tipo, dados) {
-    const mapa = {
-        usuarios: CHAVES.usuarios,
-        pacientes: CHAVES.pacientes,
-        profissionais: CHAVES.profissionais,
-        agendamentos: CHAVES.agendamentos
-    };
-
-    gravar(mapa[tipo] || tipo, dados);
-}
-
-// ==========================================
-// CADASTRO
-// ==========================================
-
-function cadastrar(tipo, dados) {
-    const lista = listar(tipo);
-
-    const item = {
-        ...dados,
-        id: Date.now(),
-        status: dados.status || "Ativo",
-        criadoEm: new Date().toISOString()
-    };
-
-    lista.push(item);
-
-    salvarLista(tipo, lista);
-
-    registrarAcao("Cadastro", tipo);
-
-    return item;
-}
-
-// ==========================================
-// ATUALIZAÇÃO
-// ==========================================
-
-function atualizar(tipo, id, alteracoes) {
-    const lista = listar(tipo);
-
-    const indice = lista.findIndex(
-        item => item.id === Number(id)
-    );
-
-    if (indice === -1) return false;
-
-    lista[indice] = {
-        ...lista[indice],
-        ...alteracoes
-    };
-
-    salvarLista(tipo, lista);
-
-    registrarAcao("Atualização", tipo);
-
-    return true;
-}
-
-// ==========================================
-// EXCLUSÃO
-// ==========================================
-
-function excluir(tipo, id) {
-    const lista = listar(tipo).filter(
-        item => item.id !== Number(id)
-    );
-
-    salvarLista(tipo, lista);
-
-    registrarAcao("Exclusão", tipo);
-}
-
-// ==========================================
-// FORMATAÇÃO DE DATA
-// ==========================================
-
-function formatarData(valor) {
-    if (!valor) return "—";
-
-    const [ano, mes, dia] = valor.split("-");
-
-    return `${dia}/${mes}/${ano}`;
-}
-
-// ==========================================
-// PREENCHIMENTO DE SELECT
-// ==========================================
-
-function preencherSelect(id, tipo) {
-    const elemento = document.getElementById(id);
-
+function mensagem(texto = "", erro = true) {
+    const elemento = campo("mensagemAPI");
     if (!elemento) return;
-
-    const itens = listar(tipo).filter(
-        item =>
-            item.status !== "Inativo" &&
-            item.status !== "Bloqueado"
-    );
-
-    elemento.innerHTML =
-        '<option value="">Selecione...</option>' +
-        itens.map(item => `
-            <option value="${item.id}">
-                ${escaparHTML(item.nome)}
-            </option>
-        `).join("");
+    elemento.hidden = !texto;
+    elemento.setAttribute("role", erro ? "alert" : "status");
+    elemento.textContent = texto;
 }
 
-// Inicializa os dados simulados
-iniciarDados();
+function acao(tarefa) {
+    return async evento => {
+        evento?.preventDefault();
+        const alvo = evento?.submitter || evento?.currentTarget;
+        const bloquear = alvo instanceof HTMLButtonElement;
+        if (bloquear) alvo.disabled = true;
+        mensagem();
+        try {
+            await tarefa(evento);
+        } catch (erro) {
+            mensagem(erro instanceof ErroAPI ? erro.message : "Não foi possível comunicar com a API.");
+        } finally {
+            if (bloquear) alvo.disabled = false;
+        }
+    };
+}
+
+function preencherOpcoes(elemento, registros, label, inicial = "Selecione") {
+    elemento.replaceChildren(new Option(inicial, ""), ...registros.map(item => new Option(label(item), item.id)));
+}
+
+async function todos(caminho, filtros = {}) {
+    const itens = [];
+    for (let pagina = 1; ; pagina++) {
+        const query = new URLSearchParams({ ...filtros, page: pagina, limit: 100 });
+        const lista = await api(caminho + "?" + query);
+        itens.push(...lista.dados);
+        if (pagina * lista.limite >= lista.total || !lista.dados.length) return itens;
+    }
+}
+
+function botoes(tabela, executar) {
+    tabela.addEventListener("click", acao(evento => {
+        const botao = evento.target.closest("button[data-acao]");
+        if (!botao || botao.disabled) return;
+        botao.disabled = true;
+        return Promise.resolve(executar(botao.dataset.acao, botao.dataset.id))
+            .finally(() => { botao.disabled = false; });
+    }));
+}
+
+function botaoTabela(acao, id, titulo) {
+    return `<button type="button" class="table-action" data-acao="${acao}" data-id="${escaparHTML(id)}">${titulo}</button>`;
+}
+
+function tabelaAPI(caminho, colunas, render, { count = "total", situacao, busca = "busca" } = {}) {
+    const tabela = campo("tabela");
+    const controle = document.createElement("p");
+    controle.innerHTML = '<button class="table-action" type="button">Anterior</button> <span></span> <button class="table-action" type="button">Próxima</button>';
+    tabela.closest(".table-wrap").after(controle);
+    const [anterior, paginaTexto, proxima] = controle.children;
+    let pagina = 1;
+    let revisao = 0;
+    let registros = [];
+    async function atualizar() {
+        const atual = ++revisao;
+        const params = new URLSearchParams({ page: pagina });
+        if (campo(busca)?.value.trim()) params.set("q", valor(busca));
+        if (situacao && valor(situacao)) params.set("situacao", valor(situacao));
+        anterior.disabled = proxima.disabled = true;
+        tabela.setAttribute("aria-busy", "true");
+        try {
+            const lista = await api(caminho + "?" + params);
+            if (atual !== revisao) return;
+            const paginas = Math.max(1, Math.ceil(lista.total / lista.limite));
+            if (pagina > paginas) {
+                pagina = paginas;
+                return atualizar();
+            }
+            registros = lista.dados;
+            if (campo(count)) campo(count).textContent = lista.total;
+            tabela.innerHTML = registros.map(render).join("") ||
+                `<tr><td class="empty" colspan="${colunas}">Nenhum registro encontrado.</td></tr>`;
+            paginaTexto.textContent = `Página ${pagina} de ${paginas}`;
+            anterior.disabled = pagina <= 1;
+            proxima.disabled = pagina >= paginas;
+        } finally {
+            if (atual === revisao) tabela.removeAttribute("aria-busy");
+        }
+    }
+    const recarregar = acao(() => { pagina = 1; return atualizar(); });
+    let espera;
+    campo(busca)?.addEventListener("input", () => {
+        clearTimeout(espera);
+        espera = setTimeout(recarregar, 250);
+    });
+    if (situacao) campo(situacao).addEventListener("change", recarregar);
+    anterior.onclick = () => acao(() => { pagina--; return atualizar(); })();
+    proxima.onclick = () => acao(() => { pagina++; return atualizar(); })();
+    return { atualizar, registro: id => registros.find(item => item.id === id) };
+}

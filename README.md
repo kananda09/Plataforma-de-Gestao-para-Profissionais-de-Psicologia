@@ -1,24 +1,40 @@
 # AuraPsi
 
-Sistema acadêmico de gestão para profissionais de Psicologia. O banco de demonstração inclui usuários e perfis, psicólogos, clientes, endereços, convênios, vínculos, agenda com confirmação, formato presencial/online, prontuários, evoluções fictícias e registro de ações.
+Sistema acadêmico de gestão para profissionais de Psicologia. A API REST roda em Node.js e TypeScript. O mesmo servidor serve o frontend HTML, CSS e JavaScript da pasta `Frontend/`. Use dados fictícios.
 
-## Banco de dados
+## Executar localmente
 
-Requisito usado na demonstração: MariaDB 10.4.32. O script também segue SQL compatível com MySQL para as estruturas usadas.
+1. Use Node.js 22 ou 24 LTS e MariaDB. Para uma instalação local **vazia**, importe `database/AuraPsi.sql` uma vez. O arquivo cria o banco `AuraPsi`, o esquema e os registros acadêmicos fictícios. Se o banco já existe, pule a importação.
+2. Aplique `database/migrations/001_sessoes.sql` dentro do banco existente ou recém-criado. A migração adiciona apenas a tabela de sessões. Confira o banco selecionado antes de executar.
+3. Crie um usuário do banco para a aplicação com `SELECT, INSERT, UPDATE, DELETE` no esquema AuraPsi. Use uma senha própria.
+4. Dentro de `backend/`, execute os comandos abaixo. Complete `.env` com a senha do usuário do banco e um segredo aleatório de pelo menos 32 caracteres. Você pode gerar o segredo com `openssl rand -hex 32`.
 
-1. Abra e conecte-se ao servidor MariaDB pelo MySQL Workbench.
-2. Abra `database/AuraPsi.sql`.
-3. Execute o arquivo completo uma única vez em uma instalação/banco vazio. O script cria `AuraPsi`, as tabelas e os dados fictícios.
-4. Atualize a lista de esquemas e selecione `AuraPsi`.
-5. Confira as tabelas, inclusive `ATENDIMENTOS`, `PRONTUARIOS` e `EVOLUCOES_PRONTUARIO`.
+```sh
+cd backend
+cp .env.example .env
+npm ci
+npm run build
+npm start
+```
 
-As tabelas não usam `IF NOT EXISTS`; não execute o script novamente sobre um banco já populado. Todas as contas, pacientes e evoluções são apenas para demonstração.
+Abra `http://127.0.0.1:3000`. Consulte a conta fictícia de demonstração no documento `docs/contas-demonstracao.docx` do ZIP original da equipe. O servidor nunca roda o seed automaticamente. Para editar o backend em desenvolvimento, use `npm run dev`.
+
+## Verificar
+
+```sh
+cd backend
+npm run typecheck
+npm test
+npm run test:integracao
+AURAPSI_BROWSER=1 npm run test:integracao
+```
+
+A integração requer Docker local e cria um contêiner descartável, com armazenamento temporário e TCP vinculado a `127.0.0.1`. A etapa de navegador requer Chromium. Use `AURAPSI_CHROMIUM` para informar o executável. O [contrato da API](docs/api.md) descreve as rotas e as permissões.
 
 ## Arquivos
 
-- `database/AuraPsi.sql`: criação do banco, estrutura e dados fictícios.
-- `docs/modelo-banco.docx`: relacionamentos e regras do banco.
-- `docs/contas-demonstracao.docx`: credenciais fictícias para uso local na aula.
-- `docs/plano-inicial.docx`: escopo e etapas previstas.
-
-O projeto ainda precisa da API em TypeScript, da interface web integrada e das instruções completas de instalação e execução da aplicação.
+- `backend/` contém a API e os testes.
+- `Frontend/` contém a interface integrada.
+- `database/AuraPsi.sql` contém a estrutura e o seed acadêmico para banco vazio.
+- `database/migrations/` contém as alterações incrementais.
+- `docs/` contém o contrato REST e os documentos acadêmicos do projeto.

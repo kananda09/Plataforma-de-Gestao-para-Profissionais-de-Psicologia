@@ -1,0 +1,31 @@
+{
+  "name": "aurapsi-backend",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "npm run build && node --test test/*.test.cjs",
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "test:integracao": "npm run build && AURAPSI_DB_TEST=1 node --test test/integration.test.cjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "engines": {
+    "node": "^22.11.0 || ^24.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "mysql2": "^3.24.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.7",
+    "playwright-core": "^1.65.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

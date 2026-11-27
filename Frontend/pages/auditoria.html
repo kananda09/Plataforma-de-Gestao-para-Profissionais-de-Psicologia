@@ -15,7 +15,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirPerfil(["Administrador"])) {
+(async () => {
+    if (!await exigirPerfil(["Administrador"])) return;
 
     iniciarLayout(
         "auditoria",
@@ -23,84 +24,27 @@ if (exigirPerfil(["Administrador"])) {
         "Acompanhe as atividades realizadas pelos usuários."
     );
 
-    const conteudo = document.getElementById("conteudo");
-
-    function formatarDataHora(valor) {
-        if (!valor) return "—";
-
-        const data = new Date(valor);
-
-        if (isNaN(data.getTime())) return "—";
-
-        return data.toLocaleString("pt-BR");
-    }
-
-    function carregarAuditoria() {
-        const registros = ler(CHAVES.log, []);
-
-        conteudo.innerHTML = `
-            <section class="panel">
-                <div class="panel-title">
-                    <div>
-                        <span class="eyebrow">REGISTROS</span>
-                        <h2>Histórico de atividades</h2>
-                    </div>
-
-                    <span class="count">
-                        ${registros.length} registros
-                    </span>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Data e horário</th>
-                                <th>Usuário</th>
-                                <th>Ação</th>
-                                <th>Detalhes</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            ${
-                                registros.length
-                                ? registros.map(registro => `
-                                    <tr>
-                                        <td>
-                                            ${escaparHTML(formatarDataHora(registro.data))}
-                                        </td>
-
-                                        <td>
-                                            ${escaparHTML(registro.usuario || "Sistema")}
-                                        </td>
-
-                                        <td>
-                                            ${escaparHTML(registro.acao || "—")}
-                                        </td>
-
-                                        <td>
-                                            ${escaparHTML(registro.detalhe || "—")}
-                                        </td>
-                                    </tr>
-                                `).join("")
-                                : `
-                                    <tr>
-                                        <td colspan="4">
-                                            Nenhuma atividade registrada.
-                                        </td>
-                                    </tr>
-                                `
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        `;
-    }
-
-    carregarAuditoria();
-}
+    campo("conteudo").innerHTML = `
+        <section class="panel">
+            <div class="panel-title">
+                <div><span class="eyebrow">REGISTROS</span><h2>Histórico de atividades</h2></div>
+                <span class="count" id="total"></span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Data e horário</th><th>ID do usuário</th><th>Ação</th><th>Registro</th></tr></thead>
+                    <tbody id="tabela"></tbody>
+                </table>
+            </div>
+        </section>`;
+    const lista = tabelaAPI("/auditoria", 4, r => `<tr>
+        <td>${formatarData(r.criado_em)} ${escaparHTML(r.criado_em.slice(11,19))}</td>
+        <td>${escaparHTML(r.usuario_id || "Sistema")}</td>
+        <td>${escaparHTML(r.acao)}</td>
+        <td>${escaparHTML(r.tipo_registro)} ${escaparHTML(r.registro_id || "")}</td>
+    </tr>`);
+    await acao(lista.atualizar)();
+})();
 </script>
 
 </body>

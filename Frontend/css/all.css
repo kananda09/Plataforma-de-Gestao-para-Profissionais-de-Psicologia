@@ -861,3 +861,9 @@ td b {
         grid-template-columns: 1fr;
     }
 }
+
+.form-grid [hidden],
+.panel[hidden],
+.panel [hidden] {
+    display: none;
+}

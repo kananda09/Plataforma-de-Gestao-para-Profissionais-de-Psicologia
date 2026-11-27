@@ -14,7 +14,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirLogin()) {
+(async () => {
+    if (!await exigirLogin()) return;
     iniciarLayout(
         "agendamentos",
         "Agenda de atendimentos",
@@ -26,52 +27,40 @@ if (exigirLogin()) {
             <div class="panel-title">
                 <div>
                     <span class="eyebrow">ORGANIZAÇÃO DA ROTINA</span>
-                    <h2>Agendar atendimento</h2>
+                    <h2 id="tituloAgenda">Agendar atendimento</h2>
                 </div>
                 <span class="panel-symbol">＋</span>
             </div>
 
+            <p>Horário de Salvador (Bahia).</p>
             <form id="formAgendamento" class="form-grid">
 
-                <label>
-                    Paciente
-                    <select id="paciente" required></select>
+                <label class="span-2">Paciente e profissional
+                    <select id="vinculo" required></select>
                 </label>
-
-                <label>
-                    Profissional
-                    <select id="profissional" required></select>
+                <label>Início
+                    <input id="inicio" type="datetime-local" required>
                 </label>
-
-                <label>
-                    Data
-                    <input id="data" type="date" required>
+                <label>Fim
+                    <input id="fim" type="datetime-local" required>
                 </label>
-
-                <label>
-                    Horário
-                    <input id="horario" type="time" required>
-                </label>
-
-                <label>
-                    Modalidade
+                <label>Formato
                     <select id="tipo">
-                        <option>Presencial</option>
-                        <option>Online</option>
+                        <option value="PRESENCIAL">Presencial</option>
+                        <option value="ONLINE">Online</option>
                     </select>
                 </label>
-
-                <label>
-                    Status
-                    <select id="status">
-                        <option>Agendado</option>
-                        <option>Confirmado</option>
-                        <option>Realizado</option>
-                        <option>Cancelado</option>
+                <label>Modalidade
+                    <select id="modalidade">
+                        <option value="PARTICULAR">Particular</option>
+                        <option value="CONVENIO">Convênio</option>
                     </select>
                 </label>
-
+                <label class="span-2" id="campoPlano" hidden>Plano do paciente
+                    <select id="plano"></select>
+                </label>
                 <div class="span-2 form-actions">
+                    <button class="table-action" id="limpar" type="button" hidden>Cancelar edição</button>
                     <button class="btn" type="submit">
                         Salvar agendamento →
                     </button>
@@ -95,10 +84,11 @@ if (exigirLogin()) {
 
                 <select id="filtroStatus" class="filter">
                     <option value="">Todos os status</option>
-                    <option>Agendado</option>
-                    <option>Confirmado</option>
-                    <option>Realizado</option>
-                    <option>Cancelado</option>
+                    <option value="AGENDADO">Agendado</option>
+                    <option value="CONFIRMADO">Confirmado</option>
+                    <option value="REALIZADO">Realizado</option>
+                    <option value="CANCELADO">Cancelado</option>
+                <option value="NAO_COMPARECEU">Não compareceu</option>
                 </select>
             </div>
 
@@ -121,106 +111,95 @@ if (exigirLogin()) {
         </section>
     `;
 
-    preencherSelect("paciente", "pacientes");
-    preencherSelect("profissional", "profissionais");
-
-    function renderizar() {
-        const busca = document.getElementById("busca").value.toLowerCase();
-        const filtro = document.getElementById("filtroStatus").value;
-
-        const agendamentos = listar("agendamentos")
-            .filter(a =>
-                (a.pacienteNome + a.profissionalNome)
-                    .toLowerCase().includes(busca) &&
-                (!filtro || a.status === filtro)
-            )
-            .sort((a, b) =>
-                (a.data + a.horario).localeCompare(b.data + b.horario)
-            );
-
-        document.getElementById("total").textContent = agendamentos.length;
-
-        document.getElementById("tabela").innerHTML =
-            agendamentos.length
-                ? agendamentos.map(a => `
-                    <tr>
-                        <td>${formatarData(a.data)}</td>
-                        <td><b>${escaparHTML(a.horario)}</b></td>
-                        <td>${escaparHTML(a.pacienteNome)}</td>
-                        <td>${escaparHTML(a.profissionalNome)}</td>
-                        <td>${escaparHTML(a.tipo)}</td>
-                        <td>
-                            <span class="status">${escaparHTML(a.status)}</span>
-                        </td>
-                        <td>
-                            <button class="table-action danger-text"
-                                onclick="removerAgendamento(${a.id})">
-                                Excluir
-                            </button>
-                        </td>
-                    </tr>
-                `).join("")
-                : `<tr><td colspan="7" class="empty">
-                    Nenhum atendimento encontrado.
-                </td></tr>`;
+    const psicologo = usuarioAtual().perfil === "psicologo";
+    const formulario = campo("formAgendamento");
+    const salvar = formulario.querySelector('[type="submit"]');
+    let editando = null;
+    let vinculos = [];
+    let carregamentosPlano = 0;
+    async function carregarPlanos(selecionado) {
+        const pedido = ++carregamentosPlano;
+        const convenio = valor("modalidade") === "CONVENIO";
+        const vinculo = vinculos.find(v => v.id === valor("vinculo"));
+        campo("campoPlano").hidden = !convenio;
+        campo("plano").required = convenio;
+        const planos = convenio && vinculo ? await todos(`/clientes/${vinculo.cliente_id}/planos`, { situacao: "ATIVO" }) : [];
+        if (pedido !== carregamentosPlano) return;
+        preencherOpcoes(campo("plano"), planos.filter(p => p.plano_situacao === "ativo"), p => p.plano);
+        if (selecionado) campo("plano").value = selecionado;
     }
-
-    document.getElementById("formAgendamento").addEventListener("submit", function(e) {
-        e.preventDefault();
-
-        const pacienteId = Number(document.getElementById("paciente").value);
-        const profissionalId = Number(document.getElementById("profissional").value);
-
-        const paciente = listar("pacientes").find(p => p.id === pacienteId);
-        const profissional = listar("profissionais").find(p => p.id === profissionalId);
-
-        if (!paciente || !profissional) {
-            alert("Cadastre um paciente e um profissional antes de agendar.");
-            return;
-        }
-
-        const data = document.getElementById("data").value;
-        const horario = document.getElementById("horario").value;
-
-        const conflito = listar("agendamentos").some(a =>
-            a.profissionalId === profissionalId &&
-            a.data === data &&
-            a.horario === horario &&
-            a.status !== "Cancelado"
-        );
-
-        if (conflito) {
-            alert("Este profissional já possui um atendimento nesse horário.");
-            return;
-        }
-
-        cadastrar("agendamentos", {
-            pacienteId,
-            pacienteNome: paciente.nome,
-            profissionalId,
-            profissionalNome: profissional.nome,
-            data,
-            horario,
-            tipo: document.getElementById("tipo").value,
-            status: document.getElementById("status").value
-        });
-
-        this.reset();
-        renderizar();
-    });
-
-    window.removerAgendamento = function(id) {
-        if (confirm("Deseja realmente excluir este agendamento?")) {
-            excluir("agendamentos", id);
-            renderizar();
-        }
+    const atualizarPlanos = acao(() => carregarPlanos());
+    campo("vinculo").onchange = atualizarPlanos;
+    campo("modalidade").onchange = atualizarPlanos;
+    campo("inicio").onchange = () => {
+        if (valor("fim") || !valor("inicio")) return;
+        const fim = new Date(Date.parse(valor("inicio") + "Z") + 50 * 60000);
+        campo("fim").value = fim.toISOString().slice(0, 16);
     };
+    function limpar() {
+        formulario.reset();
+        editando = null;
+        campo("vinculo").disabled = false;
+        campo("limpar").hidden = true;
+        campo("tituloAgenda").textContent = "Agendar atendimento";
+        salvar.textContent = "Salvar agendamento →";
+        return carregarPlanos();
+    }
+    campo("limpar").onclick = acao(limpar);
 
-    document.getElementById("busca").addEventListener("input", renderizar);
-    document.getElementById("filtroStatus").addEventListener("change", renderizar);
-
-    renderizar();
-}
+    const lista = tabelaAPI("/atendimentos", 7, a => {
+        const acoes = [];
+        if (a.situacao === "AGENDADO") {
+            if (vinculos.some(v => v.id === a.vinculo_id)) acoes.push(["editar", "Editar"]);
+            acoes.push(["confirmar", "Confirmar"], ["cancelar", "Cancelar"]);
+        }
+        if (a.situacao === "CONFIRMADO") {
+            acoes.push(["cancelar", "Cancelar"]);
+            if (psicologo) acoes.push(["realizar", "Realizar"], ["nao-compareceu", "Não compareceu"]);
+        }
+        return `<tr><td>${formatarData(a.inicio_em)}</td>
+            <td>${escaparHTML(a.inicio_em.slice(11,16))}–${escaparHTML(a.fim_em.slice(11,16))}
+                ${a.inicio_em.slice(0,10) === a.fim_em.slice(0,10) ? "" : formatarData(a.fim_em)}</td>
+            <td>${escaparHTML(a.cliente)}</td><td>${escaparHTML(a.psicologo)}</td>
+            <td>${rotulo(a.modalidade)} · ${rotulo(a.formato_atendimento)}</td>
+            <td><span class="status ${a.situacao === "CANCELADO" ? "off" : ""}">${rotulo(a.situacao)}</span></td>
+            <td>${acoes.map(([acao, titulo]) => botaoTabela(acao, a.id, titulo)).join(" ")}</td></tr>`;
+    }, { situacao: "filtroStatus" });
+    botoes(campo("tabela"), async (acao, id) => {
+        if (acao === "editar") {
+            const item = lista.registro(id);
+            editando = id;
+            campo("vinculo").value = item.vinculo_id;
+            campo("vinculo").disabled = true;
+            campo("inicio").value = item.inicio_em.replace(" ", "T").slice(0, 16);
+            campo("fim").value = item.fim_em.replace(" ", "T").slice(0, 16);
+            campo("tipo").value = item.formato_atendimento;
+            campo("modalidade").value = item.modalidade;
+            campo("limpar").hidden = false;
+            campo("tituloAgenda").textContent = "Editar atendimento";
+            salvar.textContent = "Salvar alterações";
+            campo("inicio").focus();
+            await carregarPlanos(item.cliente_plano_id);
+            return;
+        }
+        await api(`/atendimentos/${id}/${acao}`, { metodo: "POST" });
+        await lista.atualizar();
+    });
+    formulario.addEventListener("submit", acao(async () => {
+        const dados = { inicio_em: valor("inicio"), fim_em: valor("fim"), modalidade: valor("modalidade"),
+            formato_atendimento: valor("tipo"), cliente_plano_id: valor("modalidade") === "CONVENIO" ? opcional("plano") : null };
+        if (!editando) dados.vinculo_id = valor("vinculo");
+        await api(editando ? `/atendimentos/${editando}` : "/atendimentos", { metodo: editando ? "PATCH" : "POST", dados });
+        await limpar();
+        await lista.atualizar();
+        mensagem("Atendimento salvo.", false);
+    }));
+    await acao(async () => {
+        vinculos = await todos("/vinculos", { situacao: "ATIVO" });
+        preencherOpcoes(campo("vinculo"), vinculos, v => v.cliente + " · " + v.psicologo);
+        await lista.atualizar();
+    })();
+})();
 </script>
 
 </body>

@@ -14,7 +14,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirLogin()) {
+(async () => {
+    if (!await exigirLogin()) return;
     iniciarLayout(
         "pacientes",
         "Pacientes",
@@ -37,17 +38,17 @@ if (exigirLogin()) {
 
                     <label>
                         Nome completo
-                        <input id="nome" required maxlength="100">
+                        <input id="nome" required maxlength="120">
                     </label>
 
                     <label>
                         E-mail
-                        <input id="email" type="email" required>
+                        <input id="email" type="email">
                     </label>
 
                     <label>
                         Telefone
-                        <input id="telefone" type="tel" required>
+                        <input id="telefone" type="tel" maxlength="30">
                     </label>
 
                     <label>
@@ -56,13 +57,14 @@ if (exigirLogin()) {
                     </label>
 
                     <label class="span-2">
-                        Psicólogo responsável
+                        Vincular psicólogo
                         <select id="psicologo">
-                            <option value="">Não vinculado</option>
+                            <option value="">Nenhum novo vínculo</option>
                         </select>
                     </label>
 
                     <div class="span-2 form-actions">
+                        <button class="table-action" id="limpar" type="reset" hidden>Cancelar edição</button>
                         <button class="btn" type="submit">
                             Salvar paciente →
                         </button>
@@ -83,7 +85,7 @@ if (exigirLogin()) {
                 <input
                     class="search"
                     id="busca"
-                    placeholder="Buscar por nome ou e-mail..."
+                    placeholder="Buscar por nome..."
                 >
 
                 <div class="table-wrap">
@@ -106,91 +108,91 @@ if (exigirLogin()) {
         </div>
     `;
 
-    preencherSelect("psicologo", "profissionais");
-
-    function renderizarPacientes() {
-        const busca = document.getElementById("busca").value.toLowerCase();
-
-        const pacientes = listar("pacientes").filter(p =>
-            (p.nome + p.email).toLowerCase().includes(busca)
-        );
-
-        document.getElementById("totalPacientes").textContent =
-            listar("pacientes").length;
-
-        document.getElementById("tabela").innerHTML =
-            pacientes.length
-                ? pacientes.map(p => `
-                    <tr>
-                        <td><b>${escaparHTML(p.nome)}</b></td>
-                        <td>
-                            ${escaparHTML(p.email)}
-                            <small class="subcell">
-                                ${escaparHTML(p.telefone)}
-                            </small>
-                        </td>
-                        <td>${formatarData(p.nascimento)}</td>
-                        <td>${escaparHTML(p.psicologoNome || "—")}</td>
-                        <td>
-                            <span class="status ${p.status === "Inativo" ? "off" : ""}">
-                                ${p.status || "Ativo"}
-                            </span>
-                        </td>
-                        <td>
-                            <button class="table-action"
-                                onclick="alternarPaciente(${p.id})">
-                                ${p.status === "Inativo" ? "Ativar" : "Inativar"}
-                            </button>
-                        </td>
-                    </tr>
-                `).join("")
-                : `<tr><td colspan="6" class="empty">
-                    Nenhum paciente encontrado.
-                </td></tr>`;
+    const admin = usuarioAtual().perfil === "administrador";
+    const edita = usuarioAtual().perfil !== "psicologo";
+    const form = campo("formPaciente");
+    const painel = form.closest(".panel");
+    const titulo = painel.querySelector("h2");
+    painel.hidden = !edita;
+    campo("psicologo").closest("label").hidden = !admin;
+    let editando = null;
+    let vinculos = [];
+    const lista = tabelaAPI("/clientes", 6, p => {
+        const atuais = vinculos.filter(v => v.cliente_id === p.id);
+        return `<tr>
+            <td><b>${escaparHTML(p.nome)}</b></td>
+            <td>${escaparHTML(p.email || "—")}<small class="subcell">${escaparHTML(p.telefone)}</small></td>
+            <td>${formatarData(p.data_nascimento)}</td>
+            <td>${atuais.map(v => `<div>${escaparHTML(v.psicologo)}
+                ${admin ? botaoTabela("encerrar", v.id, "Encerrar vínculo") : ""}</div>`).join("") || "—"}</td>
+            <td><span class="status ${p.situacao === "ATIVO" ? "" : "off"}">${rotulo(p.situacao)}</span></td>
+            <td>${edita ? botaoTabela("editar", p.id, "Editar") : ""}
+                ${admin ? botaoTabela("situacao", p.id, p.situacao === "ATIVO" ? "Inativar" : "Ativar") : ""}</td>
+        </tr>`;
+    }, { count: "totalPacientes" });
+    async function atualizar() {
+        vinculos = await todos("/vinculos", { situacao: "ATIVO" });
+        await lista.atualizar();
     }
-
-    document.getElementById("formPaciente").addEventListener("submit", function(e) {
-        e.preventDefault();
-
-        const profissionalId = Number(
-            document.getElementById("psicologo").value
-        );
-
-        const profissional = listar("profissionais").find(
-            p => p.id === profissionalId
-        );
-
-        cadastrar("pacientes", {
-            nome: document.getElementById("nome").value.trim(),
-            email: document.getElementById("email").value.trim(),
-            telefone: document.getElementById("telefone").value.trim(),
-            nascimento: document.getElementById("nascimento").value,
-            psicologoId: profissionalId || null,
-            psicologoNome: profissional?.nome || "",
-            status: "Ativo"
-        });
-
-        this.reset();
-        renderizarPacientes();
+    function editar(p) {
+        editando = p.id;
+        titulo.textContent = "Editar paciente";
+        campo("limpar").hidden = false;
+        campo("nome").value = p.nome;
+        campo("email").value = p.email || "";
+        campo("telefone").value = p.telefone || "";
+        campo("nascimento").value = p.data_nascimento || "";
+        campo("psicologo").value = "";
+    }
+    function limpar() {
+        form.reset();
+        titulo.textContent = "Novo paciente";
+        campo("limpar").hidden = true;
+        editando = null;
+    }
+    campo("limpar").onclick = evento => { evento.preventDefault(); limpar(); };
+    botoes(campo("tabela"), async (acao, id) => {
+        if (acao === "encerrar") {
+            await api(`/vinculos/${id}/encerrar`, { metodo: "PATCH" });
+        } else if (acao === "editar") {
+            editar(lista.registro(id));
+            campo("nome").focus();
+            return;
+        } else {
+            const p = lista.registro(id);
+            await api(`/clientes/${id}/situacao`, { metodo: "PATCH",
+                dados: { situacao: p.situacao === "ATIVO" ? "INATIVO" : "ATIVO" } });
+        }
+        await atualizar();
     });
-
-    window.alternarPaciente = function(id) {
-        const paciente = listar("pacientes").find(p => p.id === id);
-
-        atualizar("pacientes", id, {
-            status: paciente.status === "Inativo" ? "Ativo" : "Inativo"
+    form.addEventListener("submit", acao(async () => {
+        const psicologo_id = valor("psicologo");
+        const paciente = await api(editando ? `/clientes/${editando}` : "/clientes", {
+            metodo: editando ? "PATCH" : "POST",
+            dados: { nome: valor("nome"), email: opcional("email"), telefone: opcional("telefone"),
+                data_nascimento: opcional("nascimento") }
         });
-
-        renderizarPacientes();
-    };
-
-    document.getElementById("busca").addEventListener(
-        "input",
-        renderizarPacientes
-    );
-
-    renderizarPacientes();
-}
+        editar(paciente);
+        if (admin && psicologo_id) {
+            try {
+                await api("/vinculos", { metodo: "POST", dados: { cliente_id: paciente.id, psicologo_id } });
+            } catch (erro) {
+                await atualizar();
+                campo("psicologo").value = psicologo_id;
+                if (erro instanceof ErroAPI) throw new ErroAPI(erro.status, "Paciente salvo. " + erro.message);
+                throw erro;
+            }
+        }
+        limpar();
+        await atualizar();
+        mensagem("Cadastro atualizado.", false);
+    }));
+    await acao(async () => {
+        await atualizar();
+        if (admin) preencherOpcoes(campo("psicologo"), await todos("/psicologos", { situacao: "ATIVO" }),
+            p => p.nome, "Nenhum novo vínculo");
+    })();
+})();
 </script>
 
 </body>

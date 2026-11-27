@@ -437,36 +437,7 @@
 
                 </form>
 
-                <div class="demonstracao">
-
-                    <h3>!!!!!!! ACESSOS PARA TESTES !!!!!!!!</h3>
-
-                    <p>
-                        <strong>Administrador:</strong>
-                        admin@aurapsi.com
-                    </p>
-
-                    <p>
-                        <strong>Psicólogo:</strong>
-                        psi@aurapsi.com
-                    </p>
-
-                    <p>
-                        <strong>Atendente:</strong>
-                        atendente@aurapsi.com
-                    </p>
-
-                    <p>
-                        <strong>Senha para todos:</strong>
-                        123456
-                    </p>
-
-                </div>
-
-                <p class="aviso">
-                    Protótipo acadêmico. Os dados ficam armazenados
-                    neste navegador.
-                </p>
+                <p class="aviso">Ambiente acadêmico para dados fictícios.</p>
 
             </div>
 
@@ -474,110 +445,27 @@
 
     </main>
 
-   <script src="../js/dados.js"></script>
-   <script src="../js/menu.js"></script>
-    
+    <script src="../js/dados.js"></script>
     <script>
-        const formLogin = document.getElementById("formLogin");
-        const mensagemErro = document.getElementById("mensagemErro");
-
-        formLogin.addEventListener("submit", function(event) {
-            event.preventDefault();
-
-            const email = document.getElementById("email")
-                .value.trim().toLowerCase();
-
-            const senha = document.getElementById("senha").value;
-
-            mensagemErro.style.display = "none";
-            mensagemErro.textContent = "";
-
-            // contas p teste
-            const usuariosDemo = [
-                {
-                    email: "admin@aurapsi.com",
-                    senha: "123456",
-                    perfil: "Administrador",
-                    nome: "Administrador"
-                },
-                {
-                    email: "psi@aurapsi.com",
-                    senha: "123456",
-                    perfil: "Psicólogo",
-                    nome: "Psicólogo"
-                },
-                {
-                    email: "atendente@aurapsi.com",
-                    senha: "123456",
-                    perfil: "Atendente",
-                    nome: "Atendente"
-                }
-            ];
-
-            // procura primeiro nas contas salvas
-            let usuario = usuariosDemo.find(function(item) {
-                return item.email === email && item.senha === senha;
-            });
-
-            // verifica os usuários cadastrados se nao encontrar
-            if (!usuario) {
-                const chavesPossiveis = [
-                    "aurapsi_usuarios",
-                    "aurapsi_usuarios_cadastrados",
-                    "aurapsi_usuarios_db"
-                ];
-
-                for (const chave of chavesPossiveis) {
-                    try {
-                        const cadastrados = JSON.parse(
-                            localStorage.getItem(chave) || "[]"
-                        );
-
-                        if (Array.isArray(cadastrados)) {
-                            const encontrado = cadastrados.find(function(item) {
-                                return (
-                                    item.email &&
-                                    item.email.toLowerCase() === email &&
-                                    (item.senha === senha ||
-                                     item.password === senha) &&
-                                    item.ativo !== false &&
-                                    item.status !== "Bloqueado"
-                                );
-                            });
-
-                            if (encontrado) {
-                                usuario = encontrado;
-                                break;
-                            }
-                        }
-                    } catch (erro) {
-                        console.error("Erro ao verificar usuários:", erro);
-                    }
-                }
+        const formulario = campo("formLogin");
+        const erroLogin = campo("mensagemErro");
+        erroLogin.setAttribute("role", "alert");
+        formulario.addEventListener("submit", async evento => {
+            evento.preventDefault();
+            const botao = evento.submitter;
+            botao.disabled = true;
+            erroLogin.textContent = "";
+            erroLogin.style.display = "none";
+            try {
+                await api("/auth/login", { metodo: "POST", redirecionar: false,
+                    dados: { email: valor("email"), senha: campo("senha").value } });
+                location.replace("inicio.html");
+            } catch (erro) {
+                erroLogin.textContent = erro instanceof ErroAPI ? erro.message : "Não foi possível acessar o AuraPsi.";
+                erroLogin.style.display = "block";
+            } finally {
+                botao.disabled = false;
             }
-
-            if (!usuario) {
-                mensagemErro.textContent =
-                    "E-mail ou senha incorretos. Confira seus dados e tente novamente.";
-
-                mensagemErro.style.display = "block";
-                return;
-            }
-
-            // salva a sessao
-            const sessao = {
-                id: usuario.id || null,
-                nome: usuario.nome || usuario.email,
-                email: usuario.email,
-                perfil: usuario.perfil
-            };
-
-            localStorage.setItem(
-                "aurapsi_usuario_logado",
-                JSON.stringify(sessao)
-            );
-
-            window.location.href = "inicio.html";
         });
     </script>
 

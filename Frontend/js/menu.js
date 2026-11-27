@@ -1,13 +1,5 @@
-
-const CHAVE_SESSAO = "aurapsi_usuario_logado";
-
-// Recupera o usuário conectado
 function usuarioAtual() {
-    try {
-        return JSON.parse(localStorage.getItem(CHAVE_SESSAO));
-    } catch {
-        return null;
-    }
+    return sessaoAtual;
 }
 
 // Padroniza os nomes dos perfis
@@ -28,32 +20,28 @@ function temAcessoDashboard() {
     );
 }
 
-// Protege páginas que exigem login
-function exigirLogin() {
-    if (!usuarioAtual()) {
-        location.replace("login.html");
+async function exigirPerfil(perfis) {
+    const layout = campo("layout");
+    layout.textContent = "Carregando…";
+    try {
+        sessaoAtual = await api("/auth/me");
+        if (perfis && !perfis.includes(normalizarPerfil(sessaoAtual.perfil))) {
+            location.replace("acesso-negado.html");
+            return false;
+        }
+        return true;
+    } catch (erro) {
+        layout.textContent = erro instanceof ErroAPI ? erro.message : "Não foi possível verificar a sessão.";
+        layout.setAttribute("role", "alert");
         return false;
     }
-
-    return true;
 }
 
-// Verifica permissões de acesso
-function exigirPerfil(perfis) {
-    const usuario = usuarioAtual();
+const exigirLogin = () => exigirPerfil();
 
-    if (!usuario) {
-        location.replace("login.html");
-        return false;
-    }
-
-    if (!perfis.includes(normalizarPerfil(usuario.perfil))) {
-        location.replace("acesso-negado.html");
-        return false;
-    }
-
-    return true;
-}
+window.addEventListener("pageshow", evento => {
+    if (evento.persisted && campo("layout")) location.reload();
+});
 
 // Evita que informações do usuário sejam interpretadas como HTML
 function escaparHTML(valor) {
@@ -80,11 +68,11 @@ function montarMenu(paginaAtiva) {
 
         ["pacientes", "pacientes.html", "♡", "Pacientes"],
 
-        ...(perfil === "Administrador" || perfil === "Atendente"
-            ? [["profissionais", "profissionais.html", "✧", "Profissionais"]]
-            : []),
+        ["profissionais", "profissionais.html", "✧", perfil === "Psicólogo" ? "Meu perfil" : "Profissionais"],
 
         ["agendamentos", "agendamentos.html", "▤", "Agendamentos"],
+
+        ...(perfil === "Atendente" ? [] : [["prontuarios", "prontuarios.html", "▧", "Prontuários"]]),
 
         ...(perfil === "Administrador"
             ? [
@@ -169,14 +157,15 @@ function iniciarLayout(pagina, titulo, subtitulo) {
 
             </header>
 
+            <p id="mensagemAPI" hidden></p>
             <section id="conteudo"></section>
 
         </main>
     `;
 }
 
-// Encerra a sessão
-function sair() {
-    localStorage.removeItem(CHAVE_SESSAO);
-    location.href = "login.html";
-}
+const sair = acao(async () => {
+    await api("/auth/logout", { metodo: "POST" });
+    sessaoAtual = null;
+    location.replace("login.html");
+});

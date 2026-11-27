@@ -14,7 +14,8 @@
 <script src="../js/menu.js"></script>
 
 <script>
-if (exigirPerfil(["Administrador"])) {
+(async () => {
+    if (!await exigirPerfil(["Administrador"])) return;
 
     iniciarLayout(
         "acessos",
@@ -45,15 +46,15 @@ if (exigirPerfil(["Administrador"])) {
 
                 <label>
                     Senha inicial
-                    <input id="senha" type="password" minlength="6" required>
+                    <input id="senha" type="password" minlength="10" autocomplete="new-password" required>
                 </label>
 
                 <label>
                     Perfil
                     <select id="perfil">
-                        <option>Psicólogo</option>
-                        <option>Atendente</option>
-                        <option>Administrador</option>
+                        <option value="psicologo">Psicólogo</option>
+                        <option value="atendente">Atendente</option>
+                        <option value="administrador">Administrador</option>
                     </select>
                 </label>
 
@@ -96,88 +97,26 @@ if (exigirPerfil(["Administrador"])) {
         </section>
     `;
 
-    function renderizarUsuarios() {
-        const busca = document.getElementById("busca").value.toLowerCase();
-
-        const usuarios = listar("usuarios").filter(u =>
-            (u.nome + u.email + u.perfil).toLowerCase().includes(busca)
-        );
-
-        document.getElementById("total").textContent = usuarios.length;
-
-        document.getElementById("tabela").innerHTML =
-            usuarios.length
-            ? usuarios.map(u => `
-                <tr>
-                    <td>
-                        <b>${escaparHTML(u.nome)}</b>
-                        <small class="subcell">
-                            ${escaparHTML(u.email)}
-                        </small>
-                    </td>
-
-                    <td>${escaparHTML(u.perfil)}</td>
-
-                    <td>
-                        <span class="status ${u.status !== "Ativo" ? "off" : ""}">
-                            ${escaparHTML(u.status)}
-                        </span>
-                    </td>
-
-                    <td>
-                        <button
-                            class="table-action"
-                            ${u.id === usuarioAtual().id ? "disabled" : ""}
-                            onclick="alternarUsuario(${u.id})">
-                            ${u.status === "Ativo" ? "Bloquear" : "Liberar"}
-                        </button>
-                    </td>
-                </tr>
-            `).join("")
-            : `<tr><td colspan="4" class="empty">
-                Nenhum usuário encontrado.
-            </td></tr>`;
-    }
-
-    document.getElementById("formUsuario").addEventListener("submit", function(e) {
-        e.preventDefault();
-
-        const email = document.getElementById("email").value.trim().toLowerCase();
-
-        if (listar("usuarios").some(u => u.email.toLowerCase() === email)) {
-            alert("Já existe uma conta com esse e-mail.");
-            return;
-        }
-
-        cadastrar("usuarios", {
-            nome: document.getElementById("nome").value.trim(),
-            email,
-            senha: document.getElementById("senha").value,
-            perfil: document.getElementById("perfil").value,
-            status: "Ativo"
-        });
-
-        this.reset();
-        renderizarUsuarios();
+    const lista = tabelaAPI("/usuarios", 4, u => `
+        <tr><td><b>${escaparHTML(u.nome)}</b><small class="subcell">${escaparHTML(u.email)}</small></td>
+        <td>${normalizarPerfil(u.perfil)}</td><td><span class="status ${u.situacao === "ATIVO" ? "" : "off"}">${rotulo(u.situacao)}</span></td>
+        <td>${u.id === usuarioAtual().id ? "Sua conta" : botaoTabela("situacao", u.id,
+            u.situacao === "ATIVO" ? "Bloquear" : "Reativar")}</td></tr>`);
+    botoes(campo("tabela"), async (_acao, id) => {
+        const u = lista.registro(id);
+        await api(`/usuarios/${id}/situacao`, { metodo: "PATCH",
+            dados: { situacao: u.situacao === "ATIVO" ? "BLOQUEADO" : "ATIVO" } });
+        await lista.atualizar();
     });
-
-    window.alternarUsuario = function(id) {
-        const usuario = listar("usuarios").find(u => u.id === id);
-
-        atualizar("usuarios", id, {
-            status: usuario.status === "Ativo" ? "Bloqueado" : "Ativo"
-        });
-
-        renderizarUsuarios();
-    };
-
-    document.getElementById("busca").addEventListener(
-        "input",
-        renderizarUsuarios
-    );
-
-    renderizarUsuarios();
-}
+    campo("formUsuario").addEventListener("submit", acao(async e => {
+        await api("/usuarios", { metodo: "POST", dados: { nome: valor("nome"), email: valor("email"),
+            senha: campo("senha").value, perfil: valor("perfil") } });
+        e.target.reset();
+        await lista.atualizar();
+        mensagem("Conta criada.", false);
+    }));
+    await acao(lista.atualizar)();
+})();
 </script>
 
 </body>

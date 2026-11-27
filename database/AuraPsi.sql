@@ -23,7 +23,7 @@ CREATE TABLE USUARIOS (
   PRIMARY KEY (ID),
   UNIQUE KEY UQ_USUARIOS_EMAIL (EMAIL),
   KEY IDX_USUARIOS_PERFIL_SITUACAO (PERFIL_ID, SITUACAO),
-  CONSTRAINT FK_USUARIOS_PERFIL FOREIGN KEY (PERFIL_ID) REFERENCES perfis (ID)
+  CONSTRAINT FK_USUARIOS_PERFIL FOREIGN KEY (PERFIL_ID) REFERENCES PERFIS (ID)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -260,7 +260,7 @@ INSERT INTO PLANOS_SAUDE (nome, codigo_ans, telefone_contato, situacao) VALUES
 
 INSERT INTO USUARIOS (perfil_id, nome, email, senha_hash, situacao)
 SELECT p.id, dados.nome, dados.email, dados.senha_hash, 'ativo'
-FROM perfis p
+FROM PERFIS p
 JOIN (
   SELECT 'administrador' AS perfil, 'Adriano' AS nome,
          'adriano@aurapsi.test' AS email,
@@ -279,27 +279,27 @@ JOIN (
          '$2a$12$00RuZPRtWG2YnCYnFO5mHe0SW083hGZNCKtXa7lVi/40D2oxjNbxO'
 ) AS dados ON dados.perfil = p.nome;
 
-SET @usuario_adriano = (SELECT id FROM usuarios WHERE email = 'adriano@aurapsi.test');
-SET @usuario_erica = (SELECT id FROM usuarios WHERE email = 'erica@aurapsi.test');
-SET @usuario_larissa = (SELECT id FROM usuarios WHERE email = 'larissa@aurapsi.test');
-SET @usuario_thiago = (SELECT id FROM usuarios WHERE email = 'thiago@aurapsi.test');
-SET @usuario_kananda = (SELECT id FROM usuarios WHERE email = 'kananda@aurapsi.test');
+SET @usuario_adriano = (SELECT id FROM USUARIOS WHERE email = 'adriano@aurapsi.test');
+SET @usuario_erica = (SELECT id FROM USUARIOS WHERE email = 'erica@aurapsi.test');
+SET @usuario_larissa = (SELECT id FROM USUARIOS WHERE email = 'larissa@aurapsi.test');
+SET @usuario_thiago = (SELECT id FROM USUARIOS WHERE email = 'thiago@aurapsi.test');
+SET @usuario_kananda = (SELECT id FROM USUARIOS WHERE email = 'kananda@aurapsi.test');
 
 INSERT INTO PSICOLOGOS (usuario_id, numero_crp, area_atuacao, telefone) VALUES
   (@usuario_erica, 'CRP-DEMO-00001', 'Psicologia Clinica', NULL),
   (@usuario_larissa, 'CRP-DEMO-00002', 'Psicologia Clinica', NULL);
-SET @psicologo_erica = (SELECT id FROM psicologos WHERE usuario_id = @usuario_erica);
-SET @psicologo_larissa = (SELECT id FROM psicologos WHERE usuario_id = @usuario_larissa);
+SET @psicologo_erica = (SELECT id FROM PSICOLOGOS WHERE usuario_id = @usuario_erica);
+SET @psicologo_larissa = (SELECT id FROM PSICOLOGOS WHERE usuario_id = @usuario_larissa);
 
 INSERT INTO CLIENTES (nome, email, telefone, data_nascimento, situacao) VALUES
   ('Rayane', 'rayane@aurapsi.test', '(71) 90000-1001', '1994-05-12', 'ativo'),
   ('Ana', 'ana.cliente@aurapsi.test', '(71) 90000-1002', '1998-11-03', 'ativo'),
   ('Carol', 'carol@aurapsi.test', '(71) 90000-1003', '2000-02-20', 'ativo'),
   ('Maria', 'maria@aurapsi.test', '(71) 90000-1004', '1987-08-15', 'ativo');
-SET @cliente_rayane = (SELECT id FROM clientes WHERE nome = 'Rayane' ORDER BY id DESC LIMIT 1);
-SET @cliente_ana = (SELECT id FROM clientes WHERE nome = 'Ana' ORDER BY id DESC LIMIT 1);
-SET @cliente_carol = (SELECT id FROM clientes WHERE nome = 'Carol' ORDER BY id DESC LIMIT 1);
-SET @cliente_maria = (SELECT id FROM clientes WHERE nome = 'Maria' ORDER BY id DESC LIMIT 1);
+SET @cliente_rayane = (SELECT id FROM CLIENTES WHERE nome = 'Rayane' ORDER BY id DESC LIMIT 1);
+SET @cliente_ana = (SELECT id FROM CLIENTES WHERE nome = 'Ana' ORDER BY id DESC LIMIT 1);
+SET @cliente_carol = (SELECT id FROM CLIENTES WHERE nome = 'Carol' ORDER BY id DESC LIMIT 1);
+SET @cliente_maria = (SELECT id FROM CLIENTES WHERE nome = 'Maria' ORDER BY id DESC LIMIT 1);
 
 
 INSERT INTO ENDERECOS (usuario_id, cliente_id, tipo, cep, logradouro, numero, complemento, bairro, cidade, uf) VALUES
@@ -316,28 +316,28 @@ INSERT INTO ENDERECOS (usuario_id, cliente_id, tipo, cep, logradouro, numero, co
 -- Erica aceita Bradesco e SulAmerica; Larissa aceita Amil.
 INSERT INTO PSICOLOGO_PLANOS (psicologo_id, plano_saude_id, situacao, aceito_desde)
 SELECT @psicologo_erica, id, 'ativo', '2026-01-01'
-FROM planos_saude WHERE nome IN ('Bradesco', 'SulAmerica');
+FROM PLANOS_SAUDE WHERE nome IN ('Bradesco', 'SulAmerica');
 
 INSERT INTO PSICOLOGO_PLANOS (psicologo_id, plano_saude_id, situacao, aceito_desde)
 SELECT @psicologo_larissa, id, 'ativo', '2026-01-01'
-FROM planos_saude WHERE nome = 'Amil';
+FROM PLANOS_SAUDE WHERE nome = 'Amil';
 
 -- Rayane tem Bradesco; Ana tem SulAmerica; Carol tem Amil; Maria e particular.
 INSERT INTO CLIENTE_PLANOS (cliente_id, plano_saude_id, numero_carteira, valido_ate, situacao)
 SELECT @cliente_rayane, id, 'CARTEIRA-DEMO-RAYANE', '2027-12-31', 'ativo'
-FROM planos_saude WHERE nome = 'Bradesco';
+FROM PLANOS_SAUDE WHERE nome = 'Bradesco';
 
 INSERT INTO CLIENTE_PLANOS (cliente_id, plano_saude_id, numero_carteira, valido_ate, situacao)
 SELECT @cliente_ana, id, 'CARTEIRA-DEMO-ANA', '2027-12-31', 'ativo'
-FROM planos_saude WHERE nome = 'SulAmerica';
+FROM PLANOS_SAUDE WHERE nome = 'SulAmerica';
 
 INSERT INTO CLIENTE_PLANOS (cliente_id, plano_saude_id, numero_carteira, valido_ate, situacao)
 SELECT @cliente_carol, id, 'CARTEIRA-DEMO-CAROL', '2027-12-31', 'ativo'
-FROM planos_saude WHERE nome = 'Amil';
+FROM PLANOS_SAUDE WHERE nome = 'Amil';
 
-SET @plano_rayane = (SELECT id FROM cliente_planos WHERE cliente_id = @cliente_rayane ORDER BY id DESC LIMIT 1);
-SET @plano_ana = (SELECT id FROM cliente_planos WHERE cliente_id = @cliente_ana ORDER BY id DESC LIMIT 1);
-SET @plano_carol = (SELECT id FROM cliente_planos WHERE cliente_id = @cliente_carol ORDER BY id DESC LIMIT 1);
+SET @plano_rayane = (SELECT id FROM CLIENTE_PLANOS WHERE cliente_id = @cliente_rayane ORDER BY id DESC LIMIT 1);
+SET @plano_ana = (SELECT id FROM CLIENTE_PLANOS WHERE cliente_id = @cliente_ana ORDER BY id DESC LIMIT 1);
+SET @plano_carol = (SELECT id FROM CLIENTE_PLANOS WHERE cliente_id = @cliente_carol ORDER BY id DESC LIMIT 1);
 
 -- Erica acompanha Rayane e Ana; Larissa acompanha Carol e Maria.
 INSERT INTO VINCULOS_PSICOLOGO_CLIENTE  (psicologo_id, cliente_id, iniciado_em, situacao) VALUES
@@ -345,21 +345,21 @@ INSERT INTO VINCULOS_PSICOLOGO_CLIENTE  (psicologo_id, cliente_id, iniciado_em, 
   (@psicologo_erica, @cliente_ana, '2026-09-01', 'ativo'),
   (@psicologo_larissa, @cliente_carol, '2026-09-01', 'ativo'),
   (@psicologo_larissa, @cliente_maria, '2026-09-01', 'ativo');
-SET @vinculo_rayane = (SELECT id FROM vinculos_psicologo_cliente WHERE psicologo_id = @psicologo_erica AND cliente_id = @cliente_rayane ORDER BY id DESC LIMIT 1);
-SET @vinculo_ana = (SELECT id FROM vinculos_psicologo_cliente WHERE psicologo_id = @psicologo_erica AND cliente_id = @cliente_ana ORDER BY id DESC LIMIT 1);
-SET @vinculo_carol = (SELECT id FROM vinculos_psicologo_cliente WHERE psicologo_id = @psicologo_larissa AND cliente_id = @cliente_carol ORDER BY id DESC LIMIT 1);
-SET @vinculo_maria = (SELECT id FROM vinculos_psicologo_cliente WHERE psicologo_id = @psicologo_larissa AND cliente_id = @cliente_maria ORDER BY id DESC LIMIT 1);
+SET @vinculo_rayane = (SELECT id FROM VINCULOS_PSICOLOGO_CLIENTE WHERE psicologo_id = @psicologo_erica AND cliente_id = @cliente_rayane ORDER BY id DESC LIMIT 1);
+SET @vinculo_ana = (SELECT id FROM VINCULOS_PSICOLOGO_CLIENTE WHERE psicologo_id = @psicologo_erica AND cliente_id = @cliente_ana ORDER BY id DESC LIMIT 1);
+SET @vinculo_carol = (SELECT id FROM VINCULOS_PSICOLOGO_CLIENTE WHERE psicologo_id = @psicologo_larissa AND cliente_id = @cliente_carol ORDER BY id DESC LIMIT 1);
+SET @vinculo_maria = (SELECT id FROM VINCULOS_PSICOLOGO_CLIENTE WHERE psicologo_id = @psicologo_larissa AND cliente_id = @cliente_maria ORDER BY id DESC LIMIT 1);
 
--- Prontuarios 
+-- Prontuarios
 INSERT INTO PRONTUARIOS (vinculo_id, situacao, aberto_em) VALUES
   (@vinculo_rayane, 'aberto', '2026-09-01'),
   (@vinculo_ana, 'aberto', '2026-09-01'),
   (@vinculo_carol, 'aberto', '2026-09-01'),
   (@vinculo_maria, 'aberto', '2026-09-01');
-SET @prontuario_rayane = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_rayane);
-SET @prontuario_ana = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_ana);
-SET @prontuario_carol = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_carol);
-SET @prontuario_maria = (SELECT id FROM prontuarios WHERE vinculo_id = @vinculo_maria);
+SET @prontuario_rayane = (SELECT id FROM PRONTUARIOS WHERE vinculo_id = @vinculo_rayane);
+SET @prontuario_ana = (SELECT id FROM PRONTUARIOS WHERE vinculo_id = @vinculo_ana);
+SET @prontuario_carol = (SELECT id FROM PRONTUARIOS WHERE vinculo_id = @vinculo_carol);
+SET @prontuario_maria = (SELECT id FROM PRONTUARIOS WHERE vinculo_id = @vinculo_maria);
 
 INSERT INTO EVOLUCOES_PRONTUARIO (prontuario_id, autor_usuario_id, registrado_em, categoria, conteudo) VALUES
   (@prontuario_rayane, @usuario_erica, '2026-09-01 09:00:00', 'outro', 'Registro ficticio de demonstracao; nao corresponde a atendimento real.'),
@@ -384,4 +384,3 @@ INSERT INTO REGISTROS_ACOES (usuario_id, acao, tipo_registro, registro_id, detal
    JSON_OBJECT('origem', 'dados de demonstracao', 'cliente', 'Carol'));
 
 COMMIT;
-

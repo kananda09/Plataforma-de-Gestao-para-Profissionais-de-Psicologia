@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prontuários | AuraPsi</title>
+    <link rel="stylesheet" href="../css/all.css">
+</head>
+<body>
+<div class="layout" id="layout"></div>
+<script src="../js/dados.js"></script>
+<script src="../js/menu.js"></script>
+<script>
+(async () => {
+    if (!await exigirPerfil(["Administrador", "Psicólogo"])) return;
+    const psicologo = usuarioAtual().perfil === "psicologo";
+    iniciarLayout("prontuarios", "Prontuários", psicologo
+        ? "Consulte e registre evoluções fictícias dos seus vínculos."
+        : "Consulte a situação dos prontuários por vínculo.");
+    campo("conteudo").innerHTML = `
+        <section class="panel">
+            <div class="form-grid">
+                <label class="span-2">Paciente e profissional <select id="vinculo"></select></label>
+            </div>
+            <p id="estado" role="status"></p>
+            <button id="abrir" class="btn" type="button" hidden>Abrir prontuário</button>
+            <button id="encerrar" class="table-action" type="button" hidden>Encerrar prontuário</button>
+        </section>
+        <section class="panel" id="clinico" hidden>
+            <div class="panel-title"><h2>Evoluções</h2></div>
+            <form id="evolucao" class="form-grid" hidden>
+                <label>Categoria
+                    <select id="categoria">
+                        <option value="evolucao">Evolução</option><option value="avaliacao">Avaliação</option>
+                        <option value="documento">Documento</option><option value="outro">Outro</option>
+                    </select>
+                </label>
+                <label class="span-2">Conteúdo fictício
+                    <textarea id="texto" rows="5" maxlength="10000" required></textarea>
+                </label>
+                <div class="span-2 form-actions"><button class="btn" type="submit">Registrar evolução</button></div>
+            </form>
+            <div id="historico"></div>
+        </section>`;
+
+    let vinculos = [];
+    let prontuario = null;
+    let versao = 0;
+    async function carregar() {
+        const atual = ++versao;
+        const vinculo = vinculos.find(v => v.id === valor("vinculo"));
+        prontuario = null;
+        for (const id of ["abrir", "encerrar", "clinico"]) campo(id).hidden = true;
+        campo("texto").value = "";
+        campo("historico").replaceChildren();
+        campo("estado").textContent = vinculo ? "Carregando…" : "";
+        if (!vinculo) return;
+        let registro;
+        try {
+            registro = await api(`/vinculos/${vinculo.id}/prontuario`);
+        } catch (erro) {
+            if (atual !== versao) return;
+            if (!(erro instanceof ErroAPI) || erro.status !== 404) throw erro;
+            campo("estado").textContent = "Este vínculo ainda não tem prontuário.";
+            campo("abrir").hidden = vinculo.situacao !== "ATIVO";
+            return;
+        }
+        if (atual !== versao) return;
+        prontuario = registro;
+        const aberto = registro.situacao === "ABERTO";
+        campo("estado").textContent = aberto ? `Aberto em ${formatarData(registro.aberto_em)}`
+            : `Encerrado em ${formatarData(registro.encerrado_em)}`;
+        if (!psicologo) return;
+        campo("encerrar").hidden = !aberto;
+        campo("evolucao").hidden = !aberto || vinculo.situacao !== "ATIVO";
+        campo("clinico").hidden = false;
+        const evolucoes = await todos(`/prontuarios/${registro.id}/evolucoes`);
+        if (atual !== versao) return;
+        campo("historico").innerHTML = evolucoes.map(e => `
+            <article><h3>${escaparHTML(e.categoria)} · ${formatarData(e.registrado_em)}</h3>
+                <p style="white-space: pre-wrap; overflow-wrap: anywhere;">${escaparHTML(e.conteudo)}</p></article>`
+        ).join("") || "<p>Nenhuma evolução registrada.</p>";
+    }
+    campo("vinculo").onchange = acao(carregar);
+    campo("abrir").onclick = acao(async () => {
+        await api(`/vinculos/${valor("vinculo")}/prontuario`, { metodo: "POST" });
+        await carregar();
+    });
+    campo("encerrar").onclick = acao(async () => {
+        if (!prontuario || !window.confirm("Encerrar este prontuário? O histórico permanecerá disponível.")) return;
+        await api(`/prontuarios/${prontuario.id}/encerrar`, { metodo: "POST" });
+        await carregar();
+    });
+    campo("evolucao").onsubmit = acao(async () => {
+        if (!prontuario) return;
+        await api(`/prontuarios/${prontuario.id}/evolucoes`, { metodo: "POST",
+            dados: { categoria: valor("categoria"), conteudo: valor("texto") } });
+        await carregar();
+        mensagem("Evolução registrada.", false);
+    });
+    await acao(async () => {
+        vinculos = await todos("/vinculos");
+        preencherOpcoes(campo("vinculo"), vinculos, v => `${v.cliente} · ${v.psicologo}${v.situacao === "ATIVO" ? "" : " (encerrado)"}`);
+    })();
+})();
+</script>
+</body>
+</html>
