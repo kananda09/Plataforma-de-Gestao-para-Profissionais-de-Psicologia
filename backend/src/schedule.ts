@@ -138,7 +138,7 @@ export function schedule(pool: Database, auth: Auth) {
     const own = user.perfil === 'psicologo';
     const condition = own ? ' WHERE v.psicologo_id=CAST(? AS UNSIGNED)' : '';
     const terms = own ? [user.psicologo_id] : [];
-    const [clients, professionals, counts, proximos] = await Promise.all([
+    const [clients, professionals, counts, proximos, accounts] = await Promise.all([
       first(pool, own ? `SELECT COUNT(DISTINCT v.cliente_id) AS total FROM VINCULOS_PSICOLOGO_CLIENTE v
         WHERE v.psicologo_id=CAST(? AS UNSIGNED) AND v.situacao='ATIVO'` : 'SELECT COUNT(*) AS total FROM CLIENTES', terms),
       first(pool, 'SELECT COUNT(*) AS total FROM PSICOLOGOS' + (own ? ' WHERE id=CAST(? AS UNSIGNED)' : ''), terms),
@@ -146,10 +146,17 @@ export function schedule(pool: Database, auth: Auth) {
         COUNT(CASE WHEN a.situacao='CONFIRMADO' THEN 1 END) AS confirmados ${agenda}${condition}`,
       [`${day} 00:00:00`, `${day} 23:59:59`, ...terms]),
       rows(pool, `SELECT ${fields} ${agenda} WHERE a.inicio_em>=? AND a.situacao IN ('AGENDADO','CONFIRMADO')
-        ${own ? 'AND v.psicologo_id=CAST(? AS UNSIGNED)' : ''} ORDER BY a.inicio_em, a.id LIMIT 6`, [instant, ...terms])
+        ${own ? 'AND v.psicologo_id=CAST(? AS UNSIGNED)' : ''} ORDER BY a.inicio_em, a.id LIMIT 6`, [instant, ...terms]),
+      // Só o administrador vê quantos usuários existem e em qual situação estão.
+      own ? undefined : first(pool, `SELECT COUNT(*) AS total,
+        COUNT(CASE WHEN situacao='ATIVO' THEN 1 END) AS ativos,
+        COUNT(CASE WHEN situacao='INATIVO' THEN 1 END) AS inativos,
+        COUNT(CASE WHEN situacao='BLOQUEADO' THEN 1 END) AS bloqueados FROM USUARIOS`)
     ]);
     res.json({ clientes: Number(clients?.total), profissionais: Number(professionals?.total),
-      atendimentos_hoje: Number(counts?.hoje), confirmados: Number(counts?.confirmados), proximos });
+      atendimentos_hoje: Number(counts?.hoje), confirmados: Number(counts?.confirmados), proximos,
+      usuarios: accounts && { total: Number(accounts.total), ativos: Number(accounts.ativos),
+        inativos: Number(accounts.inativos), bloqueados: Number(accounts.bloqueados) } });
   });
   return router;
 }
