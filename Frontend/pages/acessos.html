@@ -27,8 +27,8 @@
         <section class="panel">
             <div class="panel-title">
                 <div>
-                    <span class="eyebrow">NOVO ACESSO</span>
-                    <h2>Cadastrar usuário</h2>
+                    <span class="eyebrow" id="etiquetaForm">NOVO ACESSO</span>
+                    <h2 id="tituloForm">Cadastrar usuário</h2>
                 </div>
             </div>
 
@@ -44,7 +44,7 @@
                     <input id="email" type="email" required>
                 </label>
 
-                <label>
+                <label id="blocoSenha">
                     Senha inicial
                     <input id="senha" type="password" minlength="10" autocomplete="new-password" required>
                 </label>
@@ -59,7 +59,8 @@
                 </label>
 
                 <div class="span-2 form-actions">
-                    <button class="btn" type="submit">
+                    <button class="table-action" id="limpar" type="reset" hidden>Cancelar edição</button>
+                    <button class="btn" type="submit" id="salvar">
                         Criar usuário →
                     </button>
                 </div>
@@ -80,6 +81,16 @@
             <input class="search" id="busca"
                 placeholder="Buscar usuário...">
 
+            <label>
+                Situação
+                <select id="filtroSituacao">
+                    <option value="">Todas</option>
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                    <option value="BLOQUEADO">Bloqueado</option>
+                </select>
+            </label>
+
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -97,21 +108,74 @@
         </section>
     `;
 
+    let editando = null;
+
+    // Monta cada linha da tabela de usuários
     const lista = tabelaAPI("/usuarios", 4, u => `
         <tr><td><b>${escaparHTML(u.nome)}</b><small class="subcell">${escaparHTML(u.email)}</small></td>
         <td>${normalizarPerfil(u.perfil)}</td><td><span class="status ${u.situacao === "ATIVO" ? "" : "off"}">${rotulo(u.situacao)}</span></td>
-        <td>${u.id === usuarioAtual().id ? "Sua conta" : botaoTabela("situacao", u.id,
-            u.situacao === "ATIVO" ? "Bloquear" : "Reativar")}</td></tr>`);
-    botoes(campo("tabela"), async (_acao, id) => {
+        <td>${botaoTabela("editar", u.id, "Editar")}
+            ${u.id === usuarioAtual().id ? "" : botaoTabela("situacao", u.id,
+                u.situacao === "ATIVO" ? "Bloquear" : "Reativar")}</td></tr>`,
+        { situacao: "filtroSituacao" });
+
+    // Passa o formulário para o modo de edição
+    function editar(u) {
+        editando = u.id;
+        campo("etiquetaForm").textContent = "EDITAR ACESSO";
+        campo("tituloForm").textContent = "Editar usuário";
+        campo("salvar").textContent = "Salvar alterações →";
+        campo("limpar").hidden = false;
+        campo("nome").value = u.nome;
+        campo("email").value = u.email;
+        campo("perfil").value = u.perfil;
+        // Na edição não mexemos na senha
+        campo("blocoSenha").hidden = true;
+        campo("senha").required = false;
+        campo("senha").value = "";
+        // Ninguém muda o próprio perfil (a API também barra isso)
+        campo("perfil").disabled = u.id === usuarioAtual().id;
+    }
+
+    // Volta o formulário para o modo de cadastro
+    function limpar() {
+        campo("formUsuario").reset();
+        editando = null;
+        campo("etiquetaForm").textContent = "NOVO ACESSO";
+        campo("tituloForm").textContent = "Cadastrar usuário";
+        campo("salvar").textContent = "Criar usuário →";
+        campo("limpar").hidden = true;
+        campo("blocoSenha").hidden = false;
+        campo("senha").required = true;
+        campo("perfil").disabled = false;
+    }
+
+    campo("limpar").onclick = evento => { evento.preventDefault(); limpar(); };
+
+    botoes(campo("tabela"), async (acaoBotao, id) => {
         const u = lista.registro(id);
+        if (acaoBotao === "editar") {
+            editar(u);
+            campo("nome").focus();
+            return;
+        }
         await api(`/usuarios/${id}/situacao`, { metodo: "PATCH",
             dados: { situacao: u.situacao === "ATIVO" ? "BLOQUEADO" : "ATIVO" } });
         await lista.atualizar();
     });
-    campo("formUsuario").addEventListener("submit", acao(async e => {
+
+    campo("formUsuario").addEventListener("submit", acao(async () => {
+        if (editando) {
+            await api(`/usuarios/${editando}`, { metodo: "PATCH",
+                dados: { nome: valor("nome"), email: valor("email"), perfil: valor("perfil") } });
+            limpar();
+            await lista.atualizar();
+            mensagem("Usuário atualizado.", false);
+            return;
+        }
         await api("/usuarios", { metodo: "POST", dados: { nome: valor("nome"), email: valor("email"),
             senha: campo("senha").value, perfil: valor("perfil") } });
-        e.target.reset();
+        limpar();
         await lista.atualizar();
         mensagem("Conta criada.", false);
     }));
