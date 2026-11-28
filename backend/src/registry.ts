@@ -21,6 +21,9 @@ const phrase = { q: text(120).optional() };
 const editableAccount = z.object({ nome: text(120), email }).strict();
 const accountInput = editableAccount.extend({ senha: password, perfil: roles });
 const statusInput = z.object({ situacao: accountStatus }).strict();
+// Na edição, todos os campos são opcionais, mas precisa vir pelo menos um.
+const accountEdit = z.object({ nome: text(120).optional(), email: email.optional(), perfil: roles.optional() })
+  .strict().refine(dados => Object.keys(dados).length > 0, 'Informe ao menos um campo.');
 const clinicalProfile = z.object({
   numero_crp: text(30).nullable().optional(),
   area_atuacao: text(120).nullable().optional(),
@@ -87,6 +90,37 @@ export function registry(pool: Database, auth: Auth) {
     await audit(db, user.id, 'ALTERAR_SITUACAO', 'USUARIO', key);
   }
 
+  // Edita nome, e-mail e perfil de um usuário (só o administrador chega aqui).
+  async function editAccount(db: PoolConnection,
+    user: Actor, key: string, input: z.infer<typeof accountEdit>) {
+    const current = await first(db, `SELECT ${userFields} ${users} WHERE u.id=CAST(? AS UNSIGNED)`, [key]);
+    if (!current) missing();
+    const fields: Record<string, Param> = {};
+    if (input.nome !== undefined) fields.nome = input.nome;
+    if (input.email !== undefined) fields.email = input.email;
+
+    const trocouPerfil = input.perfil !== undefined && input.perfil !== current.perfil;
+    if (trocouPerfil) {
+      // Ninguém mexe no próprio perfil, para ninguém se dar mais permissão.
+      if (key === user.id) conflict('Você não pode alterar o seu próprio perfil.');
+      // Quem já tem cadastro de psicólogo não pode virar outro perfil, senão os vínculos ficam soltos.
+      if (await first(db, 'SELECT id FROM PSICOLOGOS WHERE usuario_id=CAST(? AS UNSIGNED)', [key]))
+        conflict('Este usuário tem cadastro de psicólogo e não pode trocar de perfil.');
+      // Sempre precisa sobrar um administrador ativo.
+      if (current.perfil === 'administrador' && current.situacao === 'ATIVO' && !await first(db,
+        `SELECT u.id ${users} WHERE pf.nome='administrador' AND u.situacao='ATIVO' AND u.id<>CAST(? AS UNSIGNED) LIMIT 1`, [key]))
+        conflict('Mantenha pelo menos um administrador ativo.');
+      const profile = await first(db, 'SELECT id FROM PERFIS WHERE nome=?', [input.perfil!]);
+      if (!profile) invalid('Perfil indisponível.');
+      fields.perfil_id = profile.id!;
+    }
+
+    await update(db, 'USUARIOS', key, fields);
+    // Com o perfil novo, a pessoa precisa entrar de novo.
+    if (trocouPerfil) await db.execute('DELETE FROM SESSOES WHERE usuario_id=CAST(? AS UNSIGNED)', [key]);
+    await audit(db, user.id, 'EDITAR', 'USUARIO', key);
+  }
+
   router.get('/perfis', async (_req, res) => {
     allow(actor(res), 'administrador');
     res.json(await rows(pool, `SELECT id, nome, descricao FROM PERFIS
@@ -112,6 +146,15 @@ export function registry(pool: Database, auth: Auth) {
       return first(db, `SELECT ${userFields} ${users} WHERE u.id=CAST(? AS UNSIGNED)`, [key]);
     });
     res.status(201).json(result);
+  });
+  router.patch('/usuarios/:id', async (req, res) => {
+    const key = param(req), input = accountEdit.parse(req.body);
+    const result = await auth.write(req, async (db, user) => {
+      allow(user, 'administrador');
+      await editAccount(db, user, key, input);
+      return first(db, `SELECT ${userFields} ${users} WHERE u.id=CAST(? AS UNSIGNED)`, [key]);
+    });
+    res.json(result);
   });
   router.patch('/usuarios/:id/situacao', async (req, res) => {
     const key = param(req), { situacao } = statusInput.parse(req.body);
