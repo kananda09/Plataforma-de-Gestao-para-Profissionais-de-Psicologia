@@ -50,4 +50,4 @@ As rotas abaixo começam em `/api`. A sigla ID nos caminhos representa o identif
 
 O script inicial conserva as 13 tabelas acadêmicas e foi corrigido para usar o mesmo nome em maiúsculas nas tabelas, referências e consultas do seed. É uma importação para banco vazio. A migração `001_sessoes.sql` pode ser reaplicada e conserva as contas e os registros existentes.
 
-`npm test` compila e roda as validações sem Docker. `npm run test:integracao` provisiona o banco fictício isolado, importa o SQL e aplica a migração. `AURAPSI_BROWSER=1` inclui o fluxo de interface com Chromium. `AURAPSI_DB_ENGINE=mysql` seleciona a imagem MySQL 8.4.0 em Docker.
+`npm test` compila e roda as validações sem Docker. `npm run test:integracao` provisiona o banco fictício isolado, importa o SQL e aplica a migração. `AURAPSI_BROWSER=1` inclui o fluxo de interface com Chromium. O padrão é a imagem MySQL 8.4.0 em Docker; `AURAPSI_DB_ENGINE=mariadb` seleciona MariaDB.

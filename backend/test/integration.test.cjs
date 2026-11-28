@@ -10,7 +10,7 @@ const { createApp } = require('../dist/app');
 const { settings } = require('../dist/db');
 
 const root = resolve(__dirname, '../..');
-const image = process.env.AURAPSI_DB_ENGINE === 'mysql' ? 'mysql:8.4.0' : 'mariadb:10.4.32';
+const image = process.env.AURAPSI_DB_ENGINE === 'mariadb' ? 'mariadb:10.4.32' : 'mysql:8.4.0';
 const mysql = image.startsWith('mysql');
 const docker = (args, input) => execFileSync('docker', args, {
   input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 120000
