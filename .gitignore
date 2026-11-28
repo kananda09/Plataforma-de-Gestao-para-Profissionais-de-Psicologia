@@ -2,17 +2,13 @@
 .env
 .env.*
 !.env.example
-application-local.properties
-application-local.yml
-application-local.yaml
 secrets/
 credentials/
 
-# Java e Maven
-target/
-*.class
-*.jar
-*.war
+# Dependências e arquivos gerados
+node_modules/
+dist/
+build/
 
 # Logs
 *.log
@@ -21,14 +17,12 @@ logs/
 # IDEs e sistema operacional
 .vscode/
 .idea/
-*.iml
 .DS_Store
 Thumbs.db
 
-# Dependências do frontend
-node_modules/
-dist/
-build/
+# Arquivos temporários de editores de documento (LibreOffice e Word)
+.~lock.*
+~$*
 
 # Arquivos locais
 *.local
