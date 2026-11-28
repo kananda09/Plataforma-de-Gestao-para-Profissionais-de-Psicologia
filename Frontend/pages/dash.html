@@ -26,7 +26,48 @@
     const conteudo = document.getElementById("conteudo");
 
     await acao(async () => {
-        const { clientes, profissionais, atendimentos_hoje, confirmados, proximos } = await api("/dashboard");
+        const { clientes, profissionais, atendimentos_hoje, confirmados, proximos, usuarios } = await api("/dashboard");
+
+        // Só o administrador recebe os números de usuários
+        const blocoUsuarios = usuarios ? `
+<section class="panel" style="margin-bottom: 38px;">
+    <div class="panel-title">
+        <div>
+            <span class="eyebrow">ACESSOS</span>
+            <h2>Usuários por situação</h2>
+        </div>
+
+        <a class="text-link" href="acessos.html">
+            Gerenciar acessos →
+        </a>
+    </div>
+
+    <div class="stats-grid">
+        <article class="stat-card">
+            <span>Usuários</span>
+            <strong>${usuarios.total}</strong>
+            <small>Contas cadastradas</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Ativos</span>
+            <strong>${usuarios.ativos}</strong>
+            <small>Com acesso liberado</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Inativos</span>
+            <strong>${usuarios.inativos}</strong>
+            <small>Sem acesso no momento</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Bloqueados</span>
+            <strong>${usuarios.bloqueados}</strong>
+            <small>Acesso bloqueado pela administração</small>
+        </article>
+    </div>
+</section>` : "";
         conteudo.innerHTML = `
 
 <div class="stats-grid" style="margin-bottom: 38px;">
@@ -56,6 +97,8 @@
     </article>
 
 </div>
+
+${blocoUsuarios}
 
             <section class="panel">
                 <div class="panel-title">
