@@ -869,9 +869,10 @@ td b {
 }
 
 /* Cartões de indicadores do dashboard */
+/* As colunas se ajustam sozinhas: 4 cartões em tela larga, 3 para a psicóloga, 1 no celular */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 16px;
 }
 
@@ -910,16 +911,4 @@ td b {
 .panel .stat-card {
     background: var(--fundo);
     box-shadow: none;
-}
-
-@media (max-width: 1100px) {
-    .stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 390px) {
-    .stats-grid {
-        grid-template-columns: 1fr;
-    }
 }
