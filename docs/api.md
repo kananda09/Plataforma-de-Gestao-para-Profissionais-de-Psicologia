@@ -17,6 +17,7 @@ As rotas abaixo começam em `/api`. A sigla ID nos caminhos representa o identif
 | Método e caminho | Campos, filtros e acesso |
 |---|---|
 | GET/POST `/usuarios` | Administração. Filtros `q, perfil, situacao`. Criação com `nome, email, senha, perfil`. |
+| PATCH `/usuarios/:id` | Administração. Edita `nome`, `email` e `perfil` (envie ao menos um). Ninguém altera o próprio perfil. Quem tem cadastro de psicólogo não troca de perfil, e o último administrador ativo não pode deixar de ser administrador. Trocar o perfil encerra as sessões da conta. |
 | PATCH `/usuarios/:id/situacao` | Administração. `situacao` aceita ATIVO, BLOQUEADO ou INATIVO. Autodesativação e desativação do último administrador ativo são impedidas. |
 | GET `/perfis` | Administração. Retorna os três perfis da aplicação. |
 | GET/POST `/psicologos` | Lista com `q, situacao`. Psicólogo vê o próprio cadastro, atendente vê ID, nome, área e situação. Administração cria com `nome,email,senha` ou com `usuario_id` de conta ativa elegível. Dados profissionais incluem `numero_crp, area_atuacao, telefone`. |
