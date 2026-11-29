@@ -110,13 +110,24 @@
 
     let editando = null;
 
+    // Escolhe os botões de situação de cada usuário (ninguém mexe na própria conta)
+    function botoesSituacao(u) {
+        if (u.id === usuarioAtual().id) return "";
+        if (u.situacao === "ATIVO") {
+            return botaoTabela("bloquear", u.id, "Bloquear") + " " + botaoTabela("inativar", u.id, "Inativar");
+        }
+        return botaoTabela("reativar", u.id, "Reativar");
+    }
+
+    // Cada botão leva a conta para uma situação
+    const novaSituacao = { bloquear: "BLOQUEADO", inativar: "INATIVO", reativar: "ATIVO" };
+
     // Monta cada linha da tabela de usuários
     const lista = tabelaAPI("/usuarios", 4, u => `
         <tr><td><b>${escaparHTML(u.nome)}</b><small class="subcell">${escaparHTML(u.email)}</small></td>
         <td>${normalizarPerfil(u.perfil)}</td><td><span class="status ${u.situacao === "ATIVO" ? "" : "off"}">${rotulo(u.situacao)}</span></td>
         <td>${botaoTabela("editar", u.id, "Editar")}
-            ${u.id === usuarioAtual().id ? "" : botaoTabela("situacao", u.id,
-                u.situacao === "ATIVO" ? "Bloquear" : "Reativar")}</td></tr>`,
+            ${botoesSituacao(u)}</td></tr>`,
         { situacao: "filtroSituacao" });
 
     // Passa o formulário para o modo de edição
@@ -160,7 +171,7 @@
             return;
         }
         await api(`/usuarios/${id}/situacao`, { metodo: "PATCH",
-            dados: { situacao: u.situacao === "ATIVO" ? "BLOQUEADO" : "ATIVO" } });
+            dados: { situacao: novaSituacao[acaoBotao] } });
         await lista.atualizar();
     });
 
