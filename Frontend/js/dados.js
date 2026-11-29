@@ -94,6 +94,23 @@ function botaoTabela(acao, id, titulo) {
     return `<button type="button" class="table-action" data-acao="${acao}" data-id="${escaparHTML(id)}">${titulo}</button>`;
 }
 
+// No celular a tabela vira uma lista de cartões. Para isso, cada célula guarda o título da sua coluna.
+function rotularCelulas(corpo) {
+    const tabela = corpo.closest("table");
+    tabela.classList.add("tabela-cartao");
+    const titulos = [...tabela.querySelectorAll("thead th")].map(th => th.textContent.trim());
+    corpo.querySelectorAll("tr").forEach(linha => {
+        [...linha.children].forEach((celula, i) => {
+            // A mensagem de "nenhum registro" e a última célula com botões (as ações) ficam sem título
+            if (celula.classList.contains("empty")) return;
+            if (celula.querySelector("button") && i === linha.children.length - 1) return;
+            // Célula vazia (por exemplo, ações que o perfil não tem) também não mostra título
+            if (!celula.textContent.trim()) return;
+            if (titulos[i]) celula.dataset.label = titulos[i];
+        });
+    });
+}
+
 function tabelaAPI(caminho, colunas, render, { count = "total", situacao, busca = "busca" } = {}) {
     const tabela = campo("tabela");
     const controle = document.createElement("p");
@@ -122,6 +139,7 @@ function tabelaAPI(caminho, colunas, render, { count = "total", situacao, busca 
             if (campo(count)) campo(count).textContent = lista.total;
             tabela.innerHTML = registros.map(render).join("") ||
                 `<tr><td class="empty" colspan="${colunas}">Nenhum registro encontrado.</td></tr>`;
+            rotularCelulas(tabela);
             paginaTexto.textContent = `Página ${pagina} de ${paginas}`;
             anterior.disabled = pagina <= 1;
             proxima.disabled = pagina >= paginas;

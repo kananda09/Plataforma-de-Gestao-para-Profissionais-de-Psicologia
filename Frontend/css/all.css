@@ -786,7 +786,11 @@ td b {
         margin-top: 18px;
     }
 
+    /* No celular o menu fica no topo, então o conteúdo não precisa abrir espaço para ele */
     .main {
+        margin-left: 0;
+        height: auto;
+        overflow-y: visible;
         padding: 23px 16px 35px;
     }
 
@@ -912,3 +916,148 @@ td b {
     background: var(--fundo);
     box-shadow: none;
 }
+
+/* Filtro de situação (acima das tabelas), no mesmo padrão do campo de busca */
+.panel > label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 17px;
+    color: var(--texto);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.panel > label select {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    outline: none;
+    background: #fdfcfd;
+    color: var(--texto);
+    font-size: 12px;
+}
+
+.panel > label select:focus {
+    border-color: var(--rosa);
+    box-shadow: 0 0 0 3px rgba(217,168,189,0.16);
+}
+
+/* Tabelas no celular: menos espaço nas células e botões de ação empilhados */
+@media (max-width: 700px) {
+    th {
+        padding: 10px 6px;
+    }
+
+    td {
+        padding: 12px 6px;
+    }
+
+    .subcell,
+    td b {
+        overflow-wrap: anywhere;
+    }
+
+    td .table-action {
+        display: block;
+        width: 100%;
+        margin-bottom: 6px;
+        padding: 7px 6px;
+    }
+
+    td .table-action:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Tabelas montadas pela API viram cartões: cada linha é um bloco com os campos empilhados */
+    .tabela-cartao thead {
+        display: none;
+    }
+
+    .tabela-cartao,
+    .tabela-cartao tbody,
+    .tabela-cartao tr,
+    .tabela-cartao td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabela-cartao tr {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--borda);
+    }
+
+    .tabela-cartao td {
+        padding: 5px 0;
+        border: 0;
+    }
+
+    .tabela-cartao td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        color: var(--texto-suave);
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .tabela-cartao td:first-child {
+        padding-top: 0;
+    }
+
+    .tabela-cartao td:first-child::before {
+        display: none;
+    }
+
+    .tabela-cartao td.empty {
+        text-align: center;
+    }
+
+    /* Os botões voltam a ficar lado a lado dentro do cartão */
+    .tabela-cartao td .table-action {
+        display: inline-block;
+        width: auto;
+        margin: 4px 6px 0 0;
+        padding: 7px 12px;
+    }
+}
+
+/* Barra de busca com filtro ao lado (Agenda) */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+.toolbar .search {
+    flex: 1 1 220px;
+    width: auto;
+    margin-bottom: 0;
+}
+
+.filter {
+    min-height: 42px;
+    max-width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    outline: none;
+    background: #fdfcfd;
+    color: var(--texto);
+    font-size: 12px;
+}
+
+.filter:focus {
+    border-color: var(--rosa);
+    box-shadow: 0 0 0 3px rgba(217,168,189,0.16);
+}
+
+@media (max-width: 700px) {
+    .filter {
+        width: 100%;
+    }
+}
+
