@@ -199,6 +199,93 @@ test('integração da aplicação com banco descartável', {
     await get(`/clientes/${client1.id}/planos`, psy2, 404);
   });
 
+  await t.test('gestão de usuários: edição, perfil, situação, filtros e totais do painel', async () => {
+    // Usuário só deste teste, para não mexer nas contas usadas pelos outros
+    const alvo = await change('/usuarios', admin, { nome: 'Usuário Edição', email: 'edicao@example.test', senha, perfil: 'atendente' });
+    const sessaoInicial = await login(alvo.email);
+
+    // Edição de nome e e-mail (cada campo pode vir sozinho)
+    assert.equal((await change(`/usuarios/${alvo.id}`, admin, { nome: 'Nome Novo' }, 200, 'PATCH')).nome, 'Nome Novo');
+    const editado = await change(`/usuarios/${alvo.id}`, admin, { email: 'edicao.novo@example.test' }, 200, 'PATCH');
+    assert.equal(editado.email, 'edicao.novo@example.test');
+    assert.doesNotMatch(JSON.stringify(editado), /senha_hash|token_hash/);
+
+    // Dados inválidos e conflitos
+    await change(`/usuarios/${alvo.id}`, admin, {}, 400, 'PATCH');
+    await change(`/usuarios/${alvo.id}`, admin, { perfil: 'inexistente' }, 400, 'PATCH');
+    await change(`/usuarios/${alvo.id}`, admin, { situacao: 'ATIVO' }, 400, 'PATCH');
+    await change(`/usuarios/${alvo.id}`, admin, { email: adminEmail }, 409, 'PATCH');
+    await change('/usuarios/999999999', admin, { nome: 'Ninguém' }, 404, 'PATCH');
+
+    // Só o administrador edita, e a requisição precisa do token CSRF
+    await change(`/usuarios/${alvo.id}`, staff, { nome: 'Sem permissão' }, 403, 'PATCH');
+    await change(`/usuarios/${alvo.id}`, psy1, { nome: 'Sem permissão' }, 403, 'PATCH');
+    await change(`/usuarios/${alvo.id}`, admin, { nome: 'Sem token' }, 403, 'PATCH', false);
+
+    // Regras do perfil: ninguém muda o próprio, e quem já é psicólogo cadastrado não muda
+    await change(`/usuarios/${psy1.id}`, admin, { perfil: 'atendente' }, 409, 'PATCH');
+    assert.equal((await change(`/usuarios/${admin.id}`, admin, { nome: 'Adriano' }, 200, 'PATCH')).perfil, 'administrador');
+
+    // Trocar o perfil derruba as sessões da pessoa
+    await get('/auth/me', sessaoInicial, 200);
+    const promovido = await change(`/usuarios/${alvo.id}`, admin, { perfil: 'administrador' }, 200, 'PATCH');
+    assert.equal(promovido.perfil, 'administrador');
+    await get('/auth/me', sessaoInicial, 401);
+    // Agora existem dois administradores, então só a regra do próprio perfil pode barrar isto
+    await change(`/usuarios/${admin.id}`, admin, { perfil: 'atendente' }, 409, 'PATCH');
+    await get('/auth/me', admin, 200);
+    const sessaoAdmin = await login(editado.email);
+    await get('/usuarios', sessaoAdmin, 200);
+    await change(`/usuarios/${alvo.id}`, admin, { perfil: 'atendente' }, 200, 'PATCH');
+    await get('/usuarios', sessaoAdmin, 401);
+
+    // Inativar: a sessão cai, o login é recusado e os totais do painel acompanham
+    const sessaoAtiva = await login(editado.email);
+    const antes = (await get('/dashboard', admin)).usuarios;
+    assert.equal(antes.total, antes.ativos + antes.inativos + antes.bloqueados);
+    await change(`/usuarios/${admin.id}/situacao`, admin, { situacao: 'INATIVO' }, 409, 'PATCH');
+    await change(`/usuarios/${alvo.id}/situacao`, admin, { situacao: 'INATIVO' }, 204, 'PATCH');
+    await get('/auth/me', sessaoAtiva, 401);
+    await request('/api/auth/login', 401, { method: 'POST', data: { email: editado.email, senha } });
+    const depois = (await get('/dashboard', admin)).usuarios;
+    assert.deepEqual(depois, { total: antes.total, ativos: antes.ativos - 1, inativos: antes.inativos + 1, bloqueados: antes.bloqueados });
+
+    // Filtro por situação na lista de usuários
+    const inativos = await get('/usuarios?situacao=INATIVO', admin);
+    assert.ok(inativos.dados.some(u => u.id === alvo.id));
+    assert.ok(inativos.dados.every(u => u.situacao === 'INATIVO'));
+    assert.ok(!(await get('/usuarios?situacao=ATIVO', admin)).dados.some(u => u.id === alvo.id));
+
+    // Reativar devolve o acesso
+    await change(`/usuarios/${alvo.id}/situacao`, admin, { situacao: 'ATIVO' }, 204, 'PATCH');
+    await login(editado.email);
+
+    // O painel de usuários é só do administrador
+    assert.equal((await get('/dashboard', psy1)).usuarios, undefined);
+
+    // A edição fica registrada na auditoria
+    assert.ok((await get('/auditoria?acao=EDITAR&tipo_registro=USUARIO', admin)).total >= 3);
+  });
+
+  await t.test('pacientes: filtro por situação e inativação', async () => {
+    const paciente = await change('/clientes', staff, { nome: 'Paciente Filtro Situação' });
+    await change(`/clientes/${paciente.id}/situacao`, admin, { situacao: 'INATIVO' }, 204, 'PATCH');
+
+    const inativos = await get('/clientes?situacao=INATIVO', admin);
+    assert.ok(inativos.dados.some(c => c.id === paciente.id));
+    assert.ok(inativos.dados.every(c => c.situacao === 'INATIVO'));
+    assert.ok(!(await get('/clientes?situacao=ATIVO', admin)).dados.some(c => c.id === paciente.id));
+
+    // O filtro funciona junto com a busca por nome
+    const achado = await get('/clientes?situacao=INATIVO&q=' + encodeURIComponent('Filtro Situação'), admin);
+    assert.equal(achado.total, 1);
+    assert.equal((await get('/clientes?situacao=ATIVO&q=' + encodeURIComponent('Filtro Situação'), admin)).total, 0);
+
+    // Reativar tira o paciente da lista de inativos
+    await change(`/clientes/${paciente.id}/situacao`, admin, { situacao: 'ATIVO' }, 204, 'PATCH');
+    assert.ok(!(await get('/clientes?situacao=INATIVO', admin)).dados.some(c => c.id === paciente.id));
+  });
+
   await t.test('agenda, convênio, simultaneidade, confirmação e dashboard', async () => {
     const year = new Date().getUTCFullYear() + 1;
     const day = `${year}-06-20`;
