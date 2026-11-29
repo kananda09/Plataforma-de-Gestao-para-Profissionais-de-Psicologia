@@ -28,7 +28,7 @@
     await acao(async () => {
         const { clientes, profissionais, atendimentos_hoje, confirmados, proximos, usuarios } = await api("/dashboard");
 
-        // A psicóloga já vê só os próprios dados, então o cartão de profissionais não faz sentido para ela
+        // A psicóloga já vê só os próprios dados, então o cartão de psicólogos não faz sentido para ela
         const ehPsicologo = normalizarPerfil(usuarioAtual().perfil) === "Psicólogo";
 
         // Só o administrador recebe os números de usuários
@@ -82,7 +82,7 @@
     </article>
 
     ${ehPsicologo ? "" : `<article class="stat-card">
-        <span>Profissionais</span>
+        <span>Psicólogos</span>
         <strong>${profissionais}</strong>
         <small>Especialistas que integram a equipe</small>
     </article>`}
@@ -122,7 +122,7 @@ ${blocoUsuarios}
                                 <th>Data</th>
                                 <th>Horário</th>
                                 <th>Paciente</th>
-                                <th>Profissional</th>
+                                <th>Psicólogo</th>
                                 <th>Status</th>
                             </tr>
                         </thead>

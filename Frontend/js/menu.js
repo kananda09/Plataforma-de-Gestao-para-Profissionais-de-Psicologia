@@ -68,7 +68,7 @@ function montarMenu(paginaAtiva) {
 
         ["pacientes", "pacientes.html", "♡", "Pacientes"],
 
-        ["profissionais", "profissionais.html", "✧", perfil === "Psicólogo" ? "Meu perfil" : "Profissionais"],
+        ["profissionais", "profissionais.html", "✧", perfil === "Psicólogo" ? "Meu perfil" : "Psicólogos"],
 
         ["agendamentos", "agendamentos.html", "▤", "Agendamentos"],
 

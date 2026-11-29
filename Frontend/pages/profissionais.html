@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profissionais | AuraPsi</title>
+    <title>Psicólogos | AuraPsi</title>
     <link rel="stylesheet" href="../css/all.css">
 </head>
 <body>
@@ -18,8 +18,8 @@
     if (!await exigirLogin()) return;
     iniciarLayout(
         "profissionais",
-        "Profissionais",
-        "Gerencie os profissionais vinculados à AuraPsi."
+        "Psicólogos",
+        "Gerencie os psicólogos vinculados à AuraPsi."
     );
 
     document.getElementById("conteudo").innerHTML = `
@@ -29,7 +29,7 @@
                 <div class="panel-title">
                     <div>
                         <span class="eyebrow">EQUIPE</span>
-                        <h2>Novo profissional</h2>
+                        <h2>Novo psicólogo</h2>
                     </div>
                     <span class="panel-symbol">＋</span>
                 </div>
@@ -70,7 +70,7 @@
                     <div class="span-2 form-actions">
                         <button class="table-action" id="limpar" type="reset" hidden>Cancelar edição</button>
                         <button class="btn" type="submit">
-                            Cadastrar profissional →
+                            Cadastrar psicólogo →
                         </button>
                     </div>
 
@@ -81,19 +81,19 @@
                 <div class="panel-title">
                     <div>
                         <span class="eyebrow">CADASTROS</span>
-                        <h2>Equipe profissional</h2>
+                        <h2>Equipe de psicólogos</h2>
                     </div>
                     <span class="count" id="total">0</span>
                 </div>
 
                 <input class="search" id="busca"
-                    placeholder="Buscar profissional...">
+                    placeholder="Buscar psicólogo...">
 
                 <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
-                                <th>Profissional</th>
+                                <th>Psicólogo</th>
                                 <th>CRP</th>
                                 <th>Especialidade</th>
                                 <th>Contato</th>
@@ -130,8 +130,8 @@
         }
         campo("crp").closest("label").hidden = psicologo;
         campo("limpar").hidden = !editando;
-        titulo.textContent = editando ? "Editar profissional" : "Novo profissional";
-        salvar.textContent = editando ? "Salvar alterações" : "Cadastrar profissional →";
+        titulo.textContent = editando ? "Editar psicólogo" : "Novo psicólogo";
+        salvar.textContent = editando ? "Salvar alterações" : "Cadastrar psicólogo →";
         painel.hidden = !admin && !editando;
     }
     function limpar() {
