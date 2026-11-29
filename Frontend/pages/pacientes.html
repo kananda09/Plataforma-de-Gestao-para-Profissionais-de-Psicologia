@@ -88,6 +88,15 @@
                     placeholder="Buscar por nome..."
                 >
 
+                <label>
+                    Situação
+                    <select id="filtroSituacao">
+                        <option value="">Todas</option>
+                        <option value="ATIVO">Ativo</option>
+                        <option value="INATIVO">Inativo</option>
+                    </select>
+                </label>
+
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -129,7 +138,7 @@
             <td>${edita ? botaoTabela("editar", p.id, "Editar") : ""}
                 ${admin ? botaoTabela("situacao", p.id, p.situacao === "ATIVO" ? "Inativar" : "Ativar") : ""}</td>
         </tr>`;
-    }, { count: "totalPacientes" });
+    }, { count: "totalPacientes", situacao: "filtroSituacao" });
     async function atualizar() {
         vinculos = await todos("/vinculos", { situacao: "ATIVO" });
         await lista.atualizar();
