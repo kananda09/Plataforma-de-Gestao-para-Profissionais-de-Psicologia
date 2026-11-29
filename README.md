@@ -4,7 +4,7 @@ Sistema acadêmico de gestão para profissionais de Psicologia. A API REST roda 
 
 ## Executar localmente
 
-1. Use Node.js 22 ou 24 LTS e MySQL 8. Para uma instalação local **vazia**, importe `database/AuraPsi.sql` uma vez. O arquivo cria o banco `AuraPsi`, o esquema e os registros acadêmicos fictícios. Se o banco já existe, pule a importação.
+1. Use Node.js 22 ou 24 LTS e MySQL 8. Para uma instalação local **vazia**, importe `database/schema.sql` uma vez. O arquivo cria o banco `AuraPsi`, o esquema e os registros acadêmicos fictícios. Se o banco já existe, pule a importação.
 2. Aplique `database/migrations/001_sessoes.sql` dentro do banco existente ou recém-criado. A migração adiciona apenas a tabela de sessões. Confira o banco selecionado antes de executar.
 3. Crie um usuário do banco para a aplicação com `SELECT, INSERT, UPDATE, DELETE` no esquema AuraPsi. Use uma senha própria.
 4. Dentro de `backend/`, execute os comandos abaixo. Complete `.env` com a senha do usuário do banco e um segredo aleatório de pelo menos 32 caracteres. Você pode gerar o segredo com `openssl rand -hex 32`.
@@ -35,6 +35,6 @@ A integração requer Docker local e cria um contêiner descartável com MySQL 8
 
 - `backend/` contém a API e os testes.
 - `Frontend/` contém a interface integrada.
-- `database/AuraPsi.sql` contém a estrutura e o seed acadêmico para banco vazio.
+- `database/schema.sql` contém a estrutura e o seed acadêmico para banco vazio.
 - `database/migrations/` contém as alterações incrementais.
 - `docs/` contém o contrato REST e os documentos acadêmicos do projeto.

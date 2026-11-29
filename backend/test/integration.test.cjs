@@ -50,7 +50,7 @@ test('integração da aplicação com banco descartável', {
     }
   }
   assert.equal(sql('SELECT @@lower_case_table_names;'), '0');
-  sql(relative('database/AuraPsi.sql'));
+  sql(relative('database/schema.sql'));
   for (let i = 0; i < 2; i++) sql(relative('database/migrations/001_sessoes.sql'), ['AuraPsi']);
   assert.equal(sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='AuraPsi';"), '14');
   assert.equal(sql('SELECT COUNT(*) FROM EVOLUCOES_PRONTUARIO;', ['AuraPsi']), '4');
