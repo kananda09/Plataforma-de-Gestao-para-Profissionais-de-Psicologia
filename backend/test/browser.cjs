@@ -35,7 +35,7 @@ async function browserFlow(base, { adminEmail, senha }) {
     await input('email', 'browser-psy@example.test');
     await input('senha', senha);
     await input('crp', 'CRP UI');
-    await click('Cadastrar profissional →');
+    await click('Cadastrar psicólogo →');
     await page.getByRole('cell', { name: /Profissional Navegador/ }).waitFor();
 
     await goto('pacientes');
